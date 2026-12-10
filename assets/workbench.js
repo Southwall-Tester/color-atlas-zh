@@ -1151,23 +1151,11 @@ function renderColorCardCanvas(c) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, swH);
 
-  // Delicate top-left pool & top-right HEX inside full-bleed color field
-  const ink = bestInk(c.hex);
-  const inkSoft = ink === '#FFFFFF' ? 'rgba(255,255,255,0.78)' : 'rgba(17,24,39,0.62)';
   const pad = 68;
-  ctx.fillStyle = inkSoft;
-  ctx.font = '500 24px "PingFang SC","Microsoft YaHei",sans-serif';
   let swatchLabel = c.pool_name;
   if (c.pool === 'palace_384') swatchLabel = `${c.pool_name} · ${c.sub}`;
   else if (c.pool === 'felissimo') swatchLabel = `${c.pool_name} · ${c.code}`;
   else if (c.pool === 'theorists' || c.pool === 'pantone_coy') swatchLabel = `${c.pool_name} · ${c.sub}`;
-  ctx.textAlign = 'left';
-  ctx.fillText(swatchLabel, pad, 64);
-
-  ctx.textAlign = 'right';
-  ctx.font = '500 23px Consolas,Monaco,monospace';
-  ctx.fillText(c.hex, W - pad, 64);
-  ctx.textAlign = 'left';
 
   // 2. Warm ivory museum paper bottom
   ctx.fillStyle = '#FCFBF8';
@@ -1253,9 +1241,9 @@ function renderColorCardCanvas(c) {
   ctx.fillText(`${c.hex}   RGB ${c.rgb.join(', ')}`, pad, H - 52);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#B5AEA6';
-  ctx.font = '500 21px "Segoe UI",sans-serif';
-  ctx.fillText('COLOR ATLAS ZH', W - pad, H - 52);
+  ctx.fillStyle = '#A8A29E';
+  ctx.font = '500 21px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(`COLOR ATLAS ZH · ${swatchLabel}`, W - pad, H - 52);
   ctx.textAlign = 'left';
   return canvas;
 }

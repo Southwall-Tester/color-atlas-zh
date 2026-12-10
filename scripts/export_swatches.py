@@ -124,7 +124,6 @@ def render_card_png_bytes(c):
         swatch_label = f"{swatch_label} · {c.get('code', '')}"
     elif pool in ("theorists", "pantone_coy"):
         swatch_label = f"{swatch_label} · {c.get('sub', '')}"
-    draw.text((pad + 32, pad + 32), swatch_label, fill=ink, font=f_badge)
 
     title_y = pad + swH + 46
     draw.text((pad, title_y), name, fill=(17, 24, 39), font=f_name)
@@ -153,7 +152,9 @@ def render_card_png_bytes(c):
     draw.text((pad, H - 88), hx, fill=(24, 24, 27), font=f_hex)
     hb = draw.textbbox((0, 0), hx, font=f_hex)
     draw.text((pad + (hb[2] - hb[0]) + 24, H - 84), f"RGB {rgb[0]}, {rgb[1]}, {rgb[2]}", fill=(156, 163, 175), font=f_rgb)
-    draw.text((W - pad - 175, H - 84), "Color Atlas ZH", fill=(161, 161, 170), font=f_rgb)
+    foot_r = f"COLOR ATLAS ZH · {swatch_label}"
+    fb = draw.textbbox((0, 0), foot_r, font=f_rgb)
+    draw.text((W - pad - (fb[2] - fb[0]), H - 84), foot_r, fill=(161, 161, 170), font=f_rgb)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
