@@ -1133,40 +1133,55 @@ function renderColorCardCanvas(c) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Warm gallery paper background
-  ctx.fillStyle = '#FAF9F6';
-  ctx.fillRect(0, 0, W, H);
-
-  // Main color swatch block
-  const pad = 56, swH = 820;
+  // 1. Full-bleed upper color field (classic museum / Pantone postcard proportion)
+  const swH = 850;
   ctx.fillStyle = c.hex;
-  ctx.fillRect(pad, pad, W - pad * 2, swH);
+  ctx.fillRect(0, 0, W, swH);
 
-  // Clean top-left label inside swatch (no awkward "粉蓝调" suffix)
+  // Subtle top vignette sheen for tactile print depth
+  const grad = ctx.createLinearGradient(0, 0, 0, swH);
+  grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+  grad.addColorStop(0.7, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.05)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, swH);
+
+  // Delicate top-left pool & top-right HEX inside full-bleed color field
   const ink = bestInk(c.hex);
-  ctx.fillStyle = ink === '#FFFFFF' ? 'rgba(255,255,255,0.82)' : 'rgba(17,24,39,0.68)';
+  const inkSoft = ink === '#FFFFFF' ? 'rgba(255,255,255,0.78)' : 'rgba(17,24,39,0.62)';
+  const pad = 68;
+  ctx.fillStyle = inkSoft;
   ctx.font = '500 24px "PingFang SC","Microsoft YaHei",sans-serif';
   let swatchLabel = c.pool_name;
   if (c.pool === 'palace_384') swatchLabel = `${c.pool_name} · ${c.sub}`;
   else if (c.pool === 'felissimo') swatchLabel = `${c.pool_name} · ${c.code}`;
   else if (c.pool === 'theorists' || c.pool === 'pantone_coy') swatchLabel = `${c.pool_name} · ${c.sub}`;
-  ctx.fillText(swatchLabel, pad + 32, pad + 56);
-
-  // Title Row: Chinese name on left, English / Pinyin right-aligned on same baseline
-  const titleY = pad + swH + 104;
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#111827';
-  const nameFontSize = c.name.length > 7 ? 52 : 62;
-  ctx.font = `700 ${nameFontSize}px "PingFang SC","Microsoft YaHei",sans-serif`;
+  ctx.fillText(swatchLabel, pad, 64);
+
+  ctx.textAlign = 'right';
+  ctx.font = '500 23px Consolas,Monaco,monospace';
+  ctx.fillText(c.hex, W - pad, 64);
+  ctx.textAlign = 'left';
+
+  // 2. Warm ivory museum paper bottom
+  ctx.fillStyle = '#FCFBF8';
+  ctx.fillRect(0, swH, W, H - swH);
+
+  // Title Row: Serif Chinese Name (left) + Light English/Pinyin (right, same baseline)
+  const titleY = swH + 112;
+  ctx.fillStyle = '#18181B';
+  const nameFontSize = c.name.length > 7 ? 54 : 66;
+  ctx.font = `700 ${nameFontSize}px "Songti SC","STSong","Noto Serif SC","SimSun","PingFang SC",serif`;
   ctx.fillText(c.name, pad, titleY);
   const nameW = ctx.measureText(c.name).width;
 
   const altText = (c.alt || '').trim();
   if (altText) {
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#9CA3AF';
-    ctx.font = '400 24px "Segoe UI","PingFang SC",sans-serif';
-    const maxAltW = (W - pad * 2) - nameW - 28;
+    ctx.fillStyle = '#9A948C';
+    ctx.font = '400 23px "Segoe UI","PingFang SC",sans-serif';
+    const maxAltW = (W - pad * 2) - nameW - 32;
     if (maxAltW > 120) {
       let trimmed = altText;
       while (trimmed.length > 6 && ctx.measureText(trimmed).width > maxAltW) {
@@ -1177,15 +1192,20 @@ function renderColorCardCanvas(c) {
     ctx.textAlign = 'left';
   }
 
-  // Quote / Description block with generous breathing room
+  // Whisper-thin divider under title
+  ctx.fillStyle = '#ECE8E1';
+  ctx.fillRect(pad, titleY + 34, W - pad * 2, 1.5);
+
+  // 3. Editorial Quote / Poetic Block with colored vertical accent bar
   const rawQuote = c.poem || c.desc || '';
   const parts = rawQuote.split('——');
   const bodyText = parts[0].trim();
   const citeText = parts.length > 1 ? ('—— ' + parts.slice(1).join('——').trim()) : '';
 
-  const maxW = W - pad * 2;
-  ctx.fillStyle = '#27272A';
-  ctx.font = '400 30px "Songti SC","STSong","SimSun","PingFang SC",serif';
+  const quotePadX = pad + 26;
+  const maxW = W - quotePadX - pad;
+  ctx.fillStyle = '#2C2A29';
+  ctx.font = '400 31px "Songti SC","STSong","SimSun","PingFang SC",serif';
   const lines = [];
   let cur = '';
   for (const ch of Array.from(bodyText)) {
@@ -1197,42 +1217,40 @@ function renderColorCardCanvas(c) {
     }
   }
   if (cur) lines.push(cur);
+  const shownLines = lines.slice(0, 3);
 
-  // Vertically balance quote between title and footer hairline
-  const quoteAreaTop = titleY + 54;
-  const footerLineY = H - 122;
-  const totalBlockH = Math.min(lines.length, 3) * 46 + (citeText ? 44 : 0);
-  let y = quoteAreaTop + Math.max(18, Math.floor((footerLineY - quoteAreaTop - totalBlockH) / 2)) + 24;
+  const zoneTop = titleY + 62;
+  const zoneBottom = H - 108;
+  const blockH = shownLines.length * 48 + (citeText ? 46 : 0);
+  const startY = zoneTop + Math.max(18, Math.floor((zoneBottom - zoneTop - blockH) / 2)) + 26;
 
-  for (const ln of lines.slice(0, 3)) {
-    ctx.fillText(ln, pad, y);
-    y += 46;
+  // Vertical accent bar in the card's own color
+  ctx.fillStyle = c.hex;
+  ctx.fillRect(pad, startY - 28, 5, shownLines.length * 48 - 10);
+
+  let y = startY;
+  ctx.fillStyle = '#2C2A29';
+  for (const ln of shownLines) {
+    ctx.fillText(ln, quotePadX, y);
+    y += 48;
   }
   if (citeText) {
-    ctx.fillStyle = '#71717A';
+    ctx.fillStyle = '#8C857B';
     ctx.font = '400 23px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(citeText.slice(0, 38), W - pad, y + 8);
     ctx.textAlign = 'left';
   }
 
-  // Minimalist Hairline + Single-Row Footer
-  ctx.fillStyle = '#E6E4DF';
-  ctx.fillRect(pad, footerLineY, W - pad * 2, 1.5);
-
-  ctx.fillStyle = '#18181B';
-  ctx.font = '700 28px Consolas,Monaco,monospace';
-  ctx.fillText(c.hex, pad, H - 62);
-  const hexW = ctx.measureText(c.hex).width;
-
-  ctx.fillStyle = '#9CA3AF';
-  ctx.font = '400 23px Consolas,Monaco,monospace';
-  ctx.fillText(`RGB ${c.rgb.join(', ')}`, pad + hexW + 24, H - 62);
+  // 4. Minimalist Footer
+  ctx.fillStyle = '#A8A29E';
+  ctx.font = '500 21px Consolas,Monaco,monospace';
+  ctx.fillText(`${c.hex}   RGB ${c.rgb.join(', ')}`, pad, H - 52);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#A1A1AA';
-  ctx.font = '500 22px "Segoe UI",sans-serif';
-  ctx.fillText('Color Atlas ZH', W - pad, H - 62);
+  ctx.fillStyle = '#B5AEA6';
+  ctx.font = '500 21px "Segoe UI",sans-serif';
+  ctx.fillText('COLOR ATLAS ZH', W - pad, H - 52);
   ctx.textAlign = 'left';
   return canvas;
 }
