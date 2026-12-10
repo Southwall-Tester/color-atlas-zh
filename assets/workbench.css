@@ -287,6 +287,7 @@ table.match-mode .match-only { display: table-cell; }
 
 .pool-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; background: #f3f4f6; color: #374151; white-space: nowrap; }
 .pool-chinese { background: #fef2f2; color: #991b1b; }
+.pool-palace_384 { background: #fffbeb; color: #b45309; }
 .pool-felissimo { background: #eff6ff; color: #1d4ed8; }
 .pool-nippon { background: #fdf2f8; color: #9d174d; }
 .pool-sanzo_wada { background: #f5f3ff; color: #5b21b6; }

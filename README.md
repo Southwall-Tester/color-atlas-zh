@@ -2,7 +2,7 @@
 
 > **在线交互检索与跨色池比色**：https://southwall-tester.github.io/color-atlas-zh/
 
-一个 **100% 纯静态、零后端、开箱即用** 的多色池中文色彩图鉴与反查工具。共收录 **12 大色池 · 1774 种标准色 + 315 灵感色名**，支持在同一个搜索框内跨色池查色、比色、吸色与起名。
+一个 **100% 纯静态、零后端、开箱即用** 的多色池中文色彩图鉴与反查工具。共收录 **13 大色池 · 2158 种标准色 + 315 灵感色名**，支持在同一个搜索框内跨色池查色、比色、吸色与起名。
 
 ---
 
@@ -52,11 +52,12 @@ cd color-atlas-zh
 
 ---
 
-## 收录色池一览（共 1774 标准色）
+## 收录色池一览（共 2158 标准色）
 
 | 色池 | 英文名 | 分类 | 收录数 | 简介 |
 | --- | --- | --- | ---: | --- |
 | **中国传统色** | `Chinese Traditional` | 东方传统色 | **742** | 源自 world-traditional-colors 的 742 种中国传统色，含拼音、色系、冷暖与 CMYK。 |
+| **故宫节气传统色** | `Palace 384 (24 Solar Terms)` | 东方传统色 | **384** | 源自《中国传统色：故宫里的色彩美学》（daodaolee/china-color），按 24 节气收录 384 色，每色皆附真实古诗词出处。 |
 | **芬理希梦 500 色** | `FELISSIMO 500` | 东方现代诗意色 | **500** | FELISSIMO 第4代 TOKYO SEEDS 500色铅笔完整中日英色卡与诗意长名。 |
 | **日本传统色** | `Nippon Colors` | 东方传统色 | **250** | 250 种日本经典和色，含汉字和名与罗马音。 |
 | **和田三造配色总鉴** | `Sanzo Wada` | 色彩学家与流派 | **159** | 日本色彩学家和田三造 1933 年《配色总鉴》159 种经典标准色。 |
@@ -82,6 +83,7 @@ cd color-atlas-zh
 ## 数据来源与致谢
 
 - **中国传统色（742 色）**：源自 [nevertoday/world-traditional-colors](https://github.com/nevertoday/world-traditional-colors)（GPL-3.0）
+- **故宫节气传统色（384 色，附真实古诗词出处）**：源自 [daodaolee/china-color](https://github.com/daodaolee/china-color)
 - **芬理希梦 500 色（第4代 TOKYO SEEDS）**：源自 [Southwall-Tester/felissimo-500-colors-v4-zh](https://github.com/Southwall-Tester/felissimo-500-colors-v4-zh)
 - **日本传统色 / 和色（250 色）**：源自 [xiaohk/nippon-colors](https://github.com/xiaohk/nippon-colors)
 - **和田三造《配色总鉴》（159 色）**：源自 [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations)（MIT）
