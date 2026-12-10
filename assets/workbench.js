@@ -1466,7 +1466,7 @@ function renderThemeForge() {
   document.getElementById('forgeCode').textContent = css;
 }
 function onForgePick() { customForgeTokens = null; forgeAnchorHex = document.getElementById('forgePicker').value.toUpperCase(); renderThemeForge(); }
-function resetForgeCustom() { customForgeTokens = null; renderThemeForge(); showToast('已恢复锚点色自动推导'); }
+function resetForgeCustom() { customForgeTokens = null; aiHistory.forge = []; renderThemeForge(); showToast('已恢复锚点色自动推导'); }
 function copyForgeCSS() { copyText(document.getElementById('forgeCode').textContent, '已复制 globals.css 语义主题'); }
 
 // ======================== Tab 6: Favorites ========================
@@ -1927,7 +1927,78 @@ function loadPaletteFromHash() {
   showToast('已从分享链接载入 5 色色板');
 }
 
-// ======================== AI Conversational Refine (BYOK + Local Server) ========================
+// ======================== Color-Science Diagnostics & AI Refine ========================
+const aiHistory = { palette: [], forge: [], cmf: [] };
+
+function diagnosePalette(colors) {
+  const hsls = colors.map(c => rgbToHsl(...hexToRgb(c.hex)));
+  const sats = hsls.map(x => x[1]);
+  const lits = hsls.map(x => x[2]);
+  const avgSat = sats.reduce((a, b) => a + b, 0) / sats.length;
+  const lumSpan = Math.max(...lits) - Math.min(...lits);
+
+  let warm = 0, cool = 0;
+  const chromaticHues = [];
+  hsls.forEach(([h, s]) => {
+    if (s < 12) return;
+    chromaticHues.push(h);
+    if ((h >= 0 && h <= 75) || h >= 310) warm++;
+    else cool++;
+  });
+
+  let hueSpread = 0;
+  if (chromaticHues.length >= 2) {
+    const sorted = chromaticHues.slice().sort((a, b) => a - b);
+    let maxGap = 360 - sorted[sorted.length - 1] + sorted[0];
+    for (let i = 1; i < sorted.length; i++) maxGap = Math.max(maxGap, sorted[i] - sorted[i - 1]);
+    hueSpread = Math.round(360 - maxGap);
+  }
+
+  const tags = [];
+  if (avgSat < 36) tags.push(`平均饱和度仅 ${avgSat.toFixed(0)}%，已偏灰雾/低饱和`);
+  else if (avgSat > 76) tags.push(`平均饱和度达 ${avgSat.toFixed(0)}%，偏高饱和刺眼`);
+  else tags.push(`平均饱和度 ${avgSat.toFixed(0)}%`);
+
+  if (lumSpan < 38) tags.push(`明度跨度仅 ${lumSpan.toFixed(0)}%，层次偏平发闷`);
+  else tags.push(`明度跨度 ${lumSpan.toFixed(0)}%`);
+
+  if (warm === 0 && cool >= 3) tags.push(`全冷色(${cool}冷/0暖)，缺少暖色平衡`);
+  else if (cool === 0 && warm >= 3) tags.push(`全暖色(${warm}暖/0冷)，缺少冷色平衡`);
+  else tags.push(`冷暖比 ${warm}暖/${cool}冷`);
+
+  if (chromaticHues.length >= 3 && hueSpread < 75) tags.push(`色相高度集中(跨度 ${hueSpread}°)`);
+
+  const surfInkRatio = contrastRatio(colors[0].hex, colors[4].hex);
+  if (surfInkRatio < 4.5) tags.push(`浅底与深字对比度仅 ${surfInkRatio.toFixed(1)}:1（不达 AA 标准，需拉大明暗）`);
+  else tags.push(`浅底/深字对比度 ${surfInkRatio.toFixed(1)}:1`);
+
+  return tags.join('；');
+}
+
+function diagnoseForgeTokens(tokens) {
+  const tags = [];
+  const [, lBgS] = rgbToHsl(...hexToRgb(tokens.light.background));
+  const [, dBgS] = rgbToHsl(...hexToRgb(tokens.dark.background));
+  if (lBgS > 24) tags.push(`浅色背景饱和度 ${lBgS.toFixed(0)}% 偏高（易显染色发脏，建议压回中性浅底）`);
+  if (dBgS > 28) tags.push(`深色背景饱和度 ${dBgS.toFixed(0)}% 偏高（易显整屏发蓝/发闷，建议退回中性炭灰）`);
+
+  const lBtnR = contrastRatio(tokens.light.primary, tokens.light.primaryFg);
+  const dBtnR = contrastRatio(tokens.dark.primary, tokens.dark.primaryFg);
+  const lTxtR = contrastRatio(tokens.light.background, tokens.light.foreground);
+  const dTxtR = contrastRatio(tokens.dark.background, tokens.dark.foreground);
+  if (lBtnR < 4.5) tags.push(`浅色主按钮对比度 ${lBtnR.toFixed(1)}:1 偏低`);
+  if (dBtnR < 4.5) tags.push(`深色主按钮对比度 ${dBtnR.toFixed(1)}:1 偏低`);
+  tags.push(`正文对比度 浅${lTxtR.toFixed(1)}:1 / 深${dTxtR.toFixed(1)}:1`);
+  return tags.join('；');
+}
+
+function avgPaletteDeltaE(oldCols, newCols) {
+  let sum = 0;
+  const n = Math.min(oldCols.length, newCols.length);
+  for (let i = 0; i < n; i++) sum += ciede2000(oldCols[i].lab, newCols[i].lab);
+  return n ? sum / n : 0;
+}
+
 const AI_CFG_KEY = 'color_atlas_zh_ai_cfg_v1';
 const AI_PRESETS = {
   deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
@@ -2039,11 +2110,19 @@ async function runAiRefine(target) {
   btn.disabled = true;
   btn.textContent = '微调中…';
 
+  const hist = aiHistory[target] || [];
+  const histText = hist.length
+    ? `\n最近微调记录：\n` + hist.slice(-3).map((h, i) => `${i + 1}. 用户说「${h.q}」→ AI 调整：${h.a}`).join('\n')
+    : '';
+  const critiqueRule = '重要语义规则：请结合下方「色板体检诊断」辨别中文吐槽与目标需求。当用户感叹现状缺点（如“好雾蒙蒙的啊/好蓝啊/太暗了/好脏/太刺眼/太闷”），且体检显示该特征已偏重时，必须往反方向修正（如“好雾蒙蒙的”→去灰提纯、提高清晰度与对比度；“好蓝啊”→大背景退回中性灰、减少蓝色占比）；只有明确说“想要/改成/偏……一点”时才往该方向加强。';
+
   try {
     if (target === 'palette') {
-      const cur = activePalette.map((c, i) => ({ role: PAL_ROLES[i], name: c.name, hex: c.hex }));
-      const sys = '你是专业色彩总监。严格返回 JSON：{"hexes":["#HEX1","#HEX2","#HEX3","#HEX4","#HEX5"],"reason":"一句话中文说明调整思路"}。不要输出任何多余文字。';
-      const usr = `当前 5 色方案（顺序为浅底/主色/辅色/点缀/深字）：${JSON.stringify(cur)}\n用户微调要求：${feedback}`;
+      const oldPal = activePalette.slice();
+      const diag = diagnosePalette(oldPal);
+      const cur = oldPal.map((c, i) => ({ role: PAL_ROLES[i], name: c.name, hex: c.hex }));
+      const sys = `你是专业色彩总监。${critiqueRule} 严格返回 JSON：{"hexes":["#HEX1","#HEX2","#HEX3","#HEX4","#HEX5"],"reason":"一句话中文说明调整思路"}。不要输出任何多余文字。`;
+      const usr = `当前 5 色方案（浅底/主色/辅色/点缀/深字）：${JSON.stringify(cur)}\n色板体检诊断：${diag}${histText}\n本轮用户反馈：${feedback}`;
       const out = await callAiJson(sys, usr);
       if (Array.isArray(out.hexes) && out.hexes.length === 5) {
         const used = new Set();
@@ -2054,31 +2133,49 @@ async function runAiRefine(target) {
           used.add(near.id);
           return near;
         });
+        const deShift = avgPaletteDeltaE(oldPal, activePalette);
         palAnchor = activePalette[1];
         gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
         forgeAnchorHex = activePalette[1].hex;
         cmfItems = [];
         renderGenerator();
+        aiHistory.palette.push({ q: feedback, a: out.reason || '已更新色板' });
+        if (aiHistory.palette.length > 3) aiHistory.palette.shift();
         const noteEl = document.getElementById(noteId);
-        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整说明：${out.reason}`; }
+        if (noteEl) {
+          noteEl.style.display = 'block';
+          noteEl.textContent = `🤖 AI 调整：${out.reason || '已完成微调'}（平均色差 ΔE ${deShift.toFixed(1)} · ${diagnosePalette(activePalette)}）`;
+        }
         showToast('已完成 5 色方案 AI 微调');
       }
     } else if (target === 'forge') {
       const curTokens = customForgeTokens || buildThemeTokens(forgeAnchorHex);
-      const sys = '你是资深 UI 视觉设计师。根据用户反馈微调 Light/Dark 语义色值（确保高可读性与克制高级感，避免整屏高饱和染色）。严格返回 JSON：{"light":{"background":"#...","foreground":"#...","card":"#...","primary":"#...","primaryFg":"#...","secondary":"#...","mutedFg":"#...","border":"#..."},"dark":{"background":"#...","foreground":"#...","card":"#...","primary":"#...","primaryFg":"#...","secondary":"#...","mutedFg":"#...","border":"#..."},"reason":"一句话中文说明"}。';
-      const usr = `当前 Theme Forge Token：${JSON.stringify(curTokens)}\n用户微调要求：${feedback}`;
+      const diag = diagnoseForgeTokens(curTokens);
+      const sys = `你是资深 UI 视觉设计师。${critiqueRule} 确保高可读性与克制高级感，避免整屏高饱和染色。严格返回 JSON：{"light":{"background":"#...","foreground":"#...","card":"#...","primary":"#...","primaryFg":"#...","secondary":"#...","mutedFg":"#...","border":"#..."},"dark":{"background":"#...","foreground":"#...","card":"#...","primary":"#...","primaryFg":"#...","secondary":"#...","mutedFg":"#...","border":"#..."},"reason":"一句话中文说明"}。`;
+      const usr = `当前 Theme Forge Token：${JSON.stringify(curTokens)}\n主题体检诊断：${diag}${histText}\n本轮用户反馈：${feedback}`;
       const out = await callAiJson(sys, usr);
       if (out.light && out.dark && out.light.background && out.dark.background) {
-        customForgeTokens = { light: { ...curTokens.light, ...out.light }, dark: { ...curTokens.dark, ...out.dark } };
+        const nextL = { ...curTokens.light, ...out.light };
+        const nextD = { ...curTokens.dark, ...out.dark };
+        // Post-check guardrail: enforce WCAG readable button foreground
+        if (contrastRatio(nextL.primary, nextL.primaryFg) < 4.5) nextL.primaryFg = bestInk(nextL.primary);
+        if (contrastRatio(nextD.primary, nextD.primaryFg) < 4.5) nextD.primaryFg = bestInk(nextD.primary);
+        customForgeTokens = { light: nextL, dark: nextD };
         renderThemeForge();
+        aiHistory.forge.push({ q: feedback, a: out.reason || '已更新主题' });
+        if (aiHistory.forge.length > 3) aiHistory.forge.shift();
         const noteEl = document.getElementById(noteId);
-        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整说明：${out.reason}`; }
+        if (noteEl) {
+          noteEl.style.display = 'block';
+          noteEl.textContent = `🤖 AI 调整：${out.reason || '已完成主题微调'}（${diagnoseForgeTokens(customForgeTokens)}）`;
+        }
         showToast('已完成 UI 主题 AI 微调');
       }
     } else if (target === 'cmf') {
+      const diag = diagnosePalette(cmfItems.map(it => it.color));
       const cur = cmfItems.map(it => ({ role: it.role, ratio: it.ratio, hex: it.color.hex, material: it.material, finish: it.finish, tex: it.tex, note: it.note }));
-      const sys = '你是工业与空间 CMF 设计专家。tex 仅限 plaster|wood|weave|velvet|brushed|matte|terrazzo|ceramic|paper。严格返回 JSON：{"slots":[{"role":"...","ratio":55,"hex":"#RRGGBB","material":"...","finish":"...","tex":"plaster","note":"..."}],"reason":"一句话说明"}，共5项，ratio总和100。';
-      const usr = `当前领域：${cmfDomain}，当前 CMF：${JSON.stringify(cur)}\n用户微调要求：${feedback}`;
+      const sys = `你是工业与空间 CMF 设计专家。${critiqueRule} tex 仅限 plaster|wood|weave|velvet|brushed|matte|terrazzo|ceramic|paper。严格返回 JSON：{"slots":[{"role":"...","ratio":55,"hex":"#RRGGBB","material":"...","finish":"...","tex":"plaster","note":"..."}],"reason":"一句话说明"}，共5项，ratio总和100。`;
+      const usr = `当前领域：${cmfDomain}，色板体检：${diag}\n当前 CMF：${JSON.stringify(cur)}${histText}\n本轮用户反馈：${feedback}`;
       const out = await callAiJson(sys, usr);
       if (Array.isArray(out.slots) && out.slots.length === 5) {
         const used = new Set();
@@ -2089,8 +2186,10 @@ async function runAiRefine(target) {
           return { color: c, role: sl.role || cmfItems[i].role, ratio: Number(sl.ratio) || cmfItems[i].ratio, material: sl.material || cmfItems[i].material, finish: sl.finish || cmfItems[i].finish, tex: sl.tex || cmfItems[i].tex, note: sl.note || cmfItems[i].note };
         });
         renderCmf();
+        aiHistory.cmf.push({ q: feedback, a: out.reason || '已更新 CMF' });
+        if (aiHistory.cmf.length > 3) aiHistory.cmf.shift();
         const noteEl = document.getElementById(noteId);
-        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整说明：${out.reason}`; }
+        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整：${out.reason}`; }
         showToast('已完成 CMF 方案 AI 微调');
       }
     }
