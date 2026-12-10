@@ -301,13 +301,10 @@ function findNearestInPool(targetRgb, poolList, usedIds) {
   return best || poolList[0];
 }
 
-function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
-  const poolList = poolId === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === poolId);
-  const candidates = poolList.length >= 5 ? poolList : COLOR_INDEX;
+function getHarmonyTargets(anchorColor, mode) {
   const [h, s, l] = anchorColor.hsl;
-  let targets = [];
   if (mode === 'analogous') {
-    targets = [
+    return [
       hslToRgb(h, Math.min(92, s), Math.min(93, Math.max(85, l + 34))),
       anchorColor.rgb,
       hslToRgb(h + 26, Math.min(85, s * 0.92), Math.max(28, Math.min(72, l + 6))),
@@ -315,7 +312,7 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
       hslToRgb(h + 10, Math.min(40, s * 0.5), Math.max(14, Math.min(26, l - 30)))
     ];
   } else if (mode === 'complementary') {
-    targets = [
+    return [
       hslToRgb(h, Math.min(28, s * 0.4), 93),
       anchorColor.rgb,
       hslToRgb(h + 180, Math.max(42, s * 0.92), Math.max(35, Math.min(62, l))),
@@ -323,7 +320,7 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
       hslToRgb(h, Math.min(35, s * 0.5), 20)
     ];
   } else if (mode === 'split') {
-    targets = [
+    return [
       hslToRgb(h, Math.min(24, s * 0.35), 94),
       anchorColor.rgb,
       hslToRgb(h + 150, Math.max(40, s * 0.85), Math.max(36, Math.min(64, l + 4))),
@@ -331,7 +328,7 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
       hslToRgb(h + 180, Math.min(30, s * 0.45), 22)
     ];
   } else if (mode === 'triadic') {
-    targets = [
+    return [
       hslToRgb(h, Math.min(22, s * 0.3), 94),
       anchorColor.rgb,
       hslToRgb(h + 120, Math.max(38, s * 0.85), Math.max(38, Math.min(66, l))),
@@ -339,7 +336,7 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
       hslToRgb(h, Math.min(28, s * 0.4), 18)
     ];
   } else if (mode === 'morandi') {
-    targets = [
+    return [
       hslToRgb(h, 14, 90),
       hslToRgb(h, Math.min(28, Math.max(14, s * 0.45)), Math.max(44, Math.min(64, l))),
       hslToRgb(h + 32, 20, 68),
@@ -348,23 +345,27 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
     ];
   } else if (mode === 'warmcool') {
     const opp = (h >= 0 && h <= 100) || h >= 320 ? 205 : 26;
-    targets = [
+    return [
       hslToRgb(h, 20, 93),
       anchorColor.rgb,
       hslToRgb(opp, Math.max(45, s * 0.85), 50),
       hslToRgb(opp + 20, 32, 74),
       hslToRgb(opp - 10, 35, 22)
     ];
-  } else {
-    // monochrome
-    targets = [
-      hslToRgb(h, Math.max(12, s * 0.45), 93),
-      hslToRgb(h, Math.max(22, s * 0.72), 75),
-      anchorColor.rgb,
-      hslToRgb(h, Math.min(88, s * 0.95), 38),
-      hslToRgb(h, Math.min(75, s * 0.8), 18)
-    ];
   }
+  return [
+    hslToRgb(h, Math.max(12, s * 0.45), 93),
+    hslToRgb(h, Math.max(22, s * 0.72), 75),
+    anchorColor.rgb,
+    hslToRgb(h, Math.min(88, s * 0.95), 38),
+    hslToRgb(h, Math.min(75, s * 0.8), 18)
+  ];
+}
+
+function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
+  const poolList = poolId === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === poolId);
+  const candidates = poolList.length >= 5 ? poolList : COLOR_INDEX;
+  const targets = getHarmonyTargets(anchorColor, mode);
 
   const used = new Set();
   const result = new Array(5);
@@ -504,11 +505,12 @@ function selectPool(poolId) {
   document.querySelectorAll('.pool-pill').forEach(b => b.classList.toggle('active', b.dataset.pool === poolId));
   const descEl = document.getElementById('poolDesc');
   const meta = POOLS.find(p => p.id === poolId);
+  const tip = '<span style="float:right;color:var(--muted);font-size:0.78rem;">💡 左键卡片预览高清色卡 · 右键复制色号</span>';
+  descEl.style.display = 'block';
   if (meta) {
-    descEl.style.display = 'block';
-    descEl.innerHTML = `<strong>${escHtml(meta.name)}</strong>（${escHtml(meta.en)} · ${meta.count} 色）：${escHtml(meta.desc)}`;
+    descEl.innerHTML = `${tip}<strong>${escHtml(meta.name)}</strong>（${escHtml(meta.en)} · ${meta.count} 色）：${escHtml(meta.desc)}`;
   } else {
-    descEl.style.display = 'none';
+    descEl.innerHTML = `<strong>全部 13 大色池</strong>（共 ${COLOR_INDEX.length} 色）${tip}`;
   }
   rebuildSubSelect();
   renderAtlas();
@@ -578,9 +580,9 @@ function renderRowsSlice() {
       tbody.innerHTML = '<tr><td colspan="10" class="empty-state">没有找到匹配的颜色。试试输入色值（如 <code>#4E8B73</code>）、中文描述（如 <code>偏灰的浅蓝绿</code>）或切换为「全部色池」。</td></tr>';
     } else {
       tbody.innerHTML = slice.map((c, idx) => {
-        const sw = isMatch
-          ? `<div class="compare-swatch" onclick="copyHex('${c.hex}')" title="左目标/右候选，点击复制 ${c.hex}"><span style="background:${currentTargetHex}"></span><span style="background:${c.hex}"></span></div>`
-          : `<div class="swatch" style="background:${c.hex}" onclick="copyHex('${c.hex}')" title="点击复制 ${c.hex}"></div>`;
+      const sw = isMatch
+          ? `<div class="compare-swatch" onclick="previewColorCard('${c.id}')" oncontextmenu="event.preventDefault();copyHex('${c.hex}')" title="左键预览色卡 · 右键复制 ${c.hex}"><span style="background:${currentTargetHex}"></span><span style="background:${c.hex}"></span></div>`
+          : `<div class="swatch" style="background:${c.hex}" onclick="previewColorCard('${c.id}')" oncontextmenu="event.preventDefault();copyHex('${c.hex}')" title="左键预览色卡 · 右键复制 ${c.hex}"></div>`;
         const isFav = favSet.has(c.id);
         return `<tr>
           <td class="col-rank match-only">${isMatch ? `<span class="rank-pill ${idx===0?'top1':''}">#${idx+1}</span>` : ''}</td>
@@ -611,12 +613,12 @@ function renderRowsSlice() {
     } else {
       grid.innerHTML = slice.map(c => {
         const isFav = favSet.has(c.id);
-        return `<div class="color-card">
-          <div class="color-card-top" style="background:${c.hex}" onclick="copyHex('${c.hex}')" title="点击复制 ${c.hex}">
+        return `<div class="color-card" oncontextmenu="event.preventDefault();copyHex('${c.hex}')">
+          <div class="color-card-top" style="background:${c.hex}" onclick="previewColorCard('${c.id}')" title="左键预览高清色卡 · 右键复制 ${c.hex}">
             <span class="color-card-hex">${c.hex}</span>
             ${isMatch ? `<span class="color-card-sim">${c.sim.toFixed(1)}%</span>` : ''}
           </div>
-          <div class="color-card-body" onclick="previewColorCard('${c.id}')" title="点击预览高清色卡">
+          <div class="color-card-body" onclick="previewColorCard('${c.id}')" title="左键预览高清色卡 · 右键复制 ${c.hex}">
             <div class="color-card-name">
               <span>${escHtml(c.name)}</span>
               <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span>
@@ -744,10 +746,11 @@ function renderGenerator() {
     const ink = bestInk(c.hex);
     const locked = palLocks[idx];
     return `<div class="pal-col">
-      <div class="pal-swatch" style="background:${c.hex};color:${ink}" onclick="copyHex('${c.hex}')" title="点击复制 ${c.hex}">
+      <label class="pal-swatch" style="background:${c.hex};color:${ink};position:relative;" title="左键微调此色 · 右键复制 ${c.hex}" oncontextmenu="event.preventDefault();copyHex('${c.hex}')">
         <span class="pal-role" style="background:${ink==='#FFFFFF'?'rgba(0,0,0,0.26)':'rgba(255,255,255,0.68)'};color:${ink}">${PAL_ROLES[idx]}</span>
         <div style="font-family:Consolas,monospace;font-size:0.78rem;opacity:0.88;">${rgbToOklch(c.rgb[0], c.rgb[1], c.rgb[2])}</div>
-      </div>
+        <input type="color" value="${c.hex.toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editPalSlot(${idx}, this.value)">
+      </label>
       <div class="pal-meta">
         <div class="pal-name">${escHtml(c.name)}</div>
         <div class="pal-hex">${c.hex} · <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span></div>
@@ -789,13 +792,34 @@ function togglePalLock(idx) {
   palLocks[idx] = !palLocks[idx];
   renderGenerator();
 }
+function editPalSlot(idx, hexVal) {
+  const hx = hexVal.toUpperCase();
+  const rgb = hexToRgb(hx);
+  const near = findNearestInPool(rgb, COLOR_INDEX, new Set());
+  activePalette[idx] = { ...near, hex: hx, rgb, hsl: rgbToHsl(...rgb), lab: rgbToLab(...rgb), name: near.hex === hx ? near.name : `微调 · ${near.name}` };
+  if (idx === 1) { palAnchor = activePalette[1]; forgeAnchorHex = hx; }
+  gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+  cmfItems = [];
+  renderGenerator();
+}
+
 function rerollSingleSlot(idx) {
   const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
-  const list = poolList.length ? poolList : COLOR_INDEX;
+  const list = poolList.length >= 10 ? poolList : COLOR_INDEX;
   const used = new Set(activePalette.map(c => c.id));
-  const cands = list.filter(c => !used.has(c.id));
-  if (cands.length) {
-    activePalette[idx] = cands[Math.floor(Math.random() * cands.length)];
+  const targets = getHarmonyTargets(palAnchor, palMode);
+  const tLab = rgbToLab(...targets[idx]);
+  // Rank candidates by CIEDE2000 to the harmony target for this role, then pick randomly from Top 25
+  const ranked = list
+    .filter(c => !used.has(c.id))
+    .map(c => ({ c, de: ciede2000(tLab, c.lab) }))
+    .sort((a, b) => a.de - b.de)
+    .slice(0, 25);
+  if (ranked.length) {
+    activePalette[idx] = ranked[Math.floor(Math.random() * ranked.length)].c;
+    if (idx === 1) { palAnchor = activePalette[1]; forgeAnchorHex = activePalette[1].hex; }
+    gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+    cmfItems = [];
     renderGenerator();
   }
 }
@@ -1117,7 +1141,10 @@ function renderCmf() {
   const grid = document.getElementById('cmfGrid');
   grid.innerHTML = cmfItems.map((it, idx) => `
     <div class="cmf-card">
-      <canvas id="cmfTex-${idx}" class="cmf-tex-canvas" width="320" height="200" onclick="copyHex('${it.color.hex}')" title="点击复制 ${it.color.hex}"></canvas>
+      <label style="position:relative;display:block;cursor:pointer;" title="左键微调此材质颜色 · 右键复制 ${it.color.hex}" oncontextmenu="event.preventDefault();copyHex('${it.color.hex}')">
+        <canvas id="cmfTex-${idx}" class="cmf-tex-canvas" width="320" height="200"></canvas>
+        <input type="color" value="${it.color.hex.toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editCmfColor(${idx}, this.value)">
+      </label>
       <div class="cmf-card-body">
         <div class="cmf-role-row">
           <strong style="font-size:0.88rem;">${escHtml(it.color.name)}</strong>
@@ -1152,6 +1179,15 @@ function renderCmf() {
     const cv = document.getElementById(`cmfTex-${idx}`);
     if (cv) drawProceduralTexture(cv.getContext('2d'), 0, 0, cv.width, cv.height, it.color.hex, it.tex);
   });
+}
+
+function editCmfColor(idx, hexVal) {
+  if (!cmfItems[idx]) return;
+  const hx = hexVal.toUpperCase();
+  const rgb = hexToRgb(hx);
+  const near = findNearestInPool(rgb, COLOR_INDEX, new Set());
+  cmfItems[idx].color = { ...near, hex: hx, rgb, hsl: rgbToHsl(...rgb), lab: rgbToLab(...rgb), name: near.hex === hx ? near.name : `微调 · ${near.name}` };
+  renderCmf();
 }
 
 function updateCmfItem(idx, key, val) {
@@ -2571,9 +2607,9 @@ function applyPickedRgb(r, g, b) {
   });
 
   initPools();
+  selectPool('ALL');
   updateFavBadge();
   syncAiButtonState();
-  renderAtlas();
   loadPaletteFromHash();
   detectLocalServer();
 })();
