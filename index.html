@@ -30,6 +30,7 @@
     </nav>
 
     <div class="topbar-links">
+      <button type="button" id="aiSettingsBtn" class="topbar-link" style="cursor:pointer;font-weight:600;" onclick="openAiSettings()">🤖 AI 设置</button>
       <span id="localBadge" class="topbar-link" style="display:none;background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600;">⚡ 本机增强</span>
       <a class="topbar-link" href="https://github.com/Southwall-Tester/color-atlas-zh" target="_blank">GitHub</a>
       <a class="topbar-link" href="https://southwall-tester.github.io/felissimo-500-colors-v4-zh/" target="_blank">芬理希梦专版</a>
@@ -169,6 +170,11 @@
         <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('cards-zip')">批量色卡 ZIP</button>
       </div>
       <div class="palette-strip" id="paletteStrip"></div>
+      <div class="ai-refine-bar">
+        <input type="text" id="aiPalInput" class="search-input" placeholder="🤖 用一句话指挥 AI 微调当前 5 色（如：太艳了，压成低饱和莫兰迪灰调，只留点缀色偏暖）…" onkeydown="if(event.key==='Enter')runAiRefine('palette')">
+        <button type="button" class="ctrl-btn primary" id="aiPalBtn" onclick="runAiRefine('palette')">✨ AI 微调色板</button>
+      </div>
+      <div class="ai-note" id="aiPalNote"></div>
     </div>
   </section>
 
@@ -239,6 +245,11 @@
 
       <div class="cmf-ratio-bar" id="cmfRatioBar"></div>
       <div class="cmf-grid" id="cmfGrid"></div>
+      <div class="ai-refine-bar">
+        <input type="text" id="aiCmfInput" class="search-input" placeholder="🤖 用一句话让 AI 微调当前 CMF（如：少用金属，换成侘寂风微水泥、白橡木和亚麻质感）…" onkeydown="if(event.key==='Enter')runAiRefine('cmf')">
+        <button type="button" class="ctrl-btn primary" id="aiCmfBtn" onclick="runAiRefine('cmf')">✨ AI 微调 CMF</button>
+      </div>
+      <div class="ai-note" id="aiCmfNote"></div>
     </div>
   </section>
 
@@ -291,7 +302,13 @@
       <div class="toolbar-inline">
         <input type="color" id="forgePicker" class="picker-btn" value="#4E8B73" oninput="onForgePick()">
         <strong id="forgeAnchorLabel" style="font-size:0.88rem;"></strong>
+        <button type="button" class="mini-btn" id="forgeResetBtn" style="display:none;margin-left:auto;" onclick="resetForgeCustom()">恢复自动推导</button>
       </div>
+      <div class="ai-refine-bar">
+        <input type="text" id="aiForgeInput" class="search-input" placeholder="🤖 用一句话让 AI 微调当前 UI 主题（如：太蓝了，背景压成中性炭灰，只留主按钮带一点低饱和青蓝）…" onkeydown="if(event.key==='Enter')runAiRefine('forge')">
+        <button type="button" class="ctrl-btn primary" id="aiForgeBtn" onclick="runAiRefine('forge')">✨ AI 微调主题</button>
+      </div>
+      <div class="ai-note" id="aiForgeNote"></div>
       <div class="forge-grid" id="forgeGrid"></div>
       <pre class="code-box" id="forgeCode"></pre>
     </div>
@@ -392,6 +409,43 @@
         <button type="button" class="mini-btn active" id="cardModalDlBtn">📥 下载高清 PNG</button>
         <button type="button" class="mini-btn" onclick="closeCardPreview()">关闭</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="card-modal" id="aiModal" onclick="closeAiSettings()">
+  <div class="card-modal-box" style="max-width:480px;" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:1rem;">🤖 AI 微调设置（BYOK / 本机直连）</strong>
+      <button type="button" class="mini-btn" onclick="closeAiSettings()">关闭</button>
+    </div>
+    <p style="margin:0;font-size:0.8rem;color:var(--muted);">API Key 仅保存在你的浏览器 <code>localStorage</code>，请求直接发往你填写的接口，不经由任何第三方中转。若已启动本机 <code>local_server.py</code>，也可留空直接走本机通道。</p>
+    <div>
+      <span class="cmf-label">快速预设</span>
+      <select id="aiPresetSelect" class="cmf-field" onchange="applyAiPreset(this.value)">
+        <option value="">-- 选择常用服务商预设 --</option>
+        <option value="deepseek">DeepSeek (deepseek-chat)</option>
+        <option value="siliconflow">硅基流动 SiliconFlow (Qwen2.5-72B)</option>
+        <option value="dashscope">通义千问 DashScope (qwen-plus)</option>
+        <option value="openai">OpenAI (gpt-4o-mini)</option>
+        <option value="ollama">本机 Ollama (http://127.0.0.1:11434/v1)</option>
+      </select>
+    </div>
+    <div>
+      <span class="cmf-label">API Base URL（OpenAI 兼容格式）</span>
+      <input id="aiBaseUrl" class="cmf-field" placeholder="https://api.deepseek.com/v1">
+    </div>
+    <div>
+      <span class="cmf-label">Model 名称</span>
+      <input id="aiModel" class="cmf-field" placeholder="deepseek-chat">
+    </div>
+    <div>
+      <span class="cmf-label">API Key（本地 Ollama 可留空）</span>
+      <input id="aiApiKey" type="password" class="cmf-field" placeholder="sk-...">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+      <button type="button" class="mini-btn" onclick="clearAiSettings()">清空</button>
+      <button type="button" class="mini-btn active" onclick="saveAiSettings()">保存设置</button>
     </div>
   </div>
 </div>

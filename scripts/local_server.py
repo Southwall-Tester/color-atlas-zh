@@ -306,6 +306,21 @@ class AtlasHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(generate_cmf_brief(brief, domain))
             return
 
+        if path == "/api/ai-refine":
+            sys_p = str(payload.get("system", ""))
+            usr_p = str(payload.get("prompt", ""))
+            llm_out = _call_external_llm(f"{sys_p}\n\n{usr_p}")
+            if llm_out:
+                m = re.search(r"\{[\s\S]*\}", llm_out)
+                if m:
+                    try:
+                        self._send_json(json.loads(m.group(0)))
+                        return
+                    except Exception:
+                        pass
+            self._send_json({"error": "本机未配置外部大模型（请用 --llm-cli codex/claude、设置 OLLAMA_MODEL / OPENAI_API_KEY，或在网页右上角「AI 设置」中填入 API Key）"}, 400)
+            return
+
         if path in ("/api/export/ase", "/api/export/aco", "/api/export/figma", "/api/export/cards-zip"):
             colors = payload.get("colors")
             pool = payload.get("pool")

@@ -1425,12 +1425,18 @@ function renderForgeBox(title, t) {
   </div>`;
 }
 
+let customForgeTokens = null;
+
 function renderThemeForge() {
   document.getElementById('forgePicker').value = forgeAnchorHex.toLowerCase();
   const nearest = findNearestInPool(hexToRgb(forgeAnchorHex), COLOR_INDEX, new Set());
-  document.getElementById('forgeAnchorLabel').textContent = `锚点色 ${forgeAnchorHex}（最接近：${nearest.name} · ${nearest.pool_name}）`;
+  document.getElementById('forgeAnchorLabel').textContent = customForgeTokens
+    ? `AI 微调主题（基于锚点 ${forgeAnchorHex} · ${nearest.name}）`
+    : `锚点色 ${forgeAnchorHex}（最接近：${nearest.name} · ${nearest.pool_name}）`;
+  const resetBtn = document.getElementById('forgeResetBtn');
+  if (resetBtn) resetBtn.style.display = customForgeTokens ? 'inline-block' : 'none';
 
-  const { light, dark } = buildThemeTokens(forgeAnchorHex);
+  const { light, dark } = customForgeTokens || buildThemeTokens(forgeAnchorHex);
   document.getElementById('forgeGrid').innerHTML =
     renderForgeBox('☀️ Light 浅色主题', light) +
     renderForgeBox('🌙 Dark 深色主题', dark);
@@ -1459,7 +1465,8 @@ function renderThemeForge() {
 }`;
   document.getElementById('forgeCode').textContent = css;
 }
-function onForgePick() { forgeAnchorHex = document.getElementById('forgePicker').value.toUpperCase(); renderThemeForge(); }
+function onForgePick() { customForgeTokens = null; forgeAnchorHex = document.getElementById('forgePicker').value.toUpperCase(); renderThemeForge(); }
+function resetForgeCustom() { customForgeTokens = null; renderThemeForge(); showToast('已恢复锚点色自动推导'); }
 function copyForgeCSS() { copyText(document.getElementById('forgeCode').textContent, '已复制 globals.css 语义主题'); }
 
 // ======================== Tab 6: Favorites ========================
@@ -1920,6 +1927,181 @@ function loadPaletteFromHash() {
   showToast('已从分享链接载入 5 色色板');
 }
 
+// ======================== AI Conversational Refine (BYOK + Local Server) ========================
+const AI_CFG_KEY = 'color_atlas_zh_ai_cfg_v1';
+const AI_PRESETS = {
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
+  dashscope: { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  ollama: { baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' }
+};
+
+function loadAiCfg() {
+  try { const s = localStorage.getItem(AI_CFG_KEY); if (s) return JSON.parse(s); } catch (e) {}
+  return { baseUrl: '', model: '', apiKey: '' };
+}
+let aiCfg = loadAiCfg();
+
+function syncAiButtonState() {
+  const btn = document.getElementById('aiSettingsBtn');
+  if (!btn) return;
+  const ready = Boolean((aiCfg.baseUrl && aiCfg.model) || localApiReady);
+  btn.textContent = ready ? '🤖 AI 已就绪' : '🤖 AI 设置';
+  btn.style.borderColor = ready ? '#93c5fd' : '';
+  btn.style.color = ready ? '#1d4ed8' : '';
+}
+function openAiSettings() {
+  document.getElementById('aiBaseUrl').value = aiCfg.baseUrl || '';
+  document.getElementById('aiModel').value = aiCfg.model || '';
+  document.getElementById('aiApiKey').value = aiCfg.apiKey || '';
+  document.getElementById('aiPresetSelect').value = '';
+  document.getElementById('aiModal').classList.add('open');
+}
+function closeAiSettings() {
+  const m = document.getElementById('aiModal');
+  if (m) m.classList.remove('open');
+}
+function applyAiPreset(key) {
+  const p = AI_PRESETS[key];
+  if (!p) return;
+  document.getElementById('aiBaseUrl').value = p.baseUrl;
+  document.getElementById('aiModel').value = p.model;
+}
+function saveAiSettings() {
+  aiCfg = {
+    baseUrl: document.getElementById('aiBaseUrl').value.trim().replace(/\/+$/, ''),
+    model: document.getElementById('aiModel').value.trim(),
+    apiKey: document.getElementById('aiApiKey').value.trim()
+  };
+  try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiCfg)); } catch (e) {}
+  syncAiButtonState();
+  closeAiSettings();
+  showToast('已保存 AI 接口设置（仅存本机浏览器）');
+}
+function clearAiSettings() {
+  aiCfg = { baseUrl: '', model: '', apiKey: '' };
+  try { localStorage.removeItem(AI_CFG_KEY); } catch (e) {}
+  document.getElementById('aiBaseUrl').value = '';
+  document.getElementById('aiModel').value = '';
+  document.getElementById('aiApiKey').value = '';
+  syncAiButtonState();
+  showToast('已清空 AI 设置');
+}
+
+async function callAiJson(systemPrompt, userPrompt) {
+  // 1. Direct BYOK OpenAI-compatible call from browser
+  if (aiCfg.baseUrl && aiCfg.model) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (aiCfg.apiKey) headers['Authorization'] = `Bearer ${aiCfg.apiKey}`;
+    const res = await fetch(`${aiCfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: aiCfg.model,
+        temperature: 0.6,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`API ${res.status}`);
+    const data = await res.json();
+    const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '';
+    const m = content.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('模型未返回有效 JSON');
+    return JSON.parse(m[0]);
+  }
+  // 2. Fallback to local_server.py /api/ai-refine
+  if (localApiReady) {
+    const res = await fetch('/api/ai-refine', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system: systemPrompt, prompt: userPrompt })
+    });
+    if (!res.ok) throw new Error(`Local API ${res.status}`);
+    return await res.json();
+  }
+  openAiSettings();
+  throw new Error('请先配置 AI 接口（DeepSeek / 通义千问 / Ollama 等）或启动本机服务');
+}
+
+async function runAiRefine(target) {
+  const inputId = target === 'palette' ? 'aiPalInput' : (target === 'forge' ? 'aiForgeInput' : 'aiCmfInput');
+  const btnId = target === 'palette' ? 'aiPalBtn' : (target === 'forge' ? 'aiForgeBtn' : 'aiCmfBtn');
+  const noteId = target === 'palette' ? 'aiPalNote' : (target === 'forge' ? 'aiForgeNote' : 'aiCmfNote');
+  const feedback = document.getElementById(inputId).value.trim();
+  if (!feedback) { showToast('请先输入一句你想怎么微调的要求'); return; }
+
+  const btn = document.getElementById(btnId);
+  const oldLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '微调中…';
+
+  try {
+    if (target === 'palette') {
+      const cur = activePalette.map((c, i) => ({ role: PAL_ROLES[i], name: c.name, hex: c.hex }));
+      const sys = '你是专业色彩总监。严格返回 JSON：{"hexes":["#HEX1","#HEX2","#HEX3","#HEX4","#HEX5"],"reason":"一句话中文说明调整思路"}。不要输出任何多余文字。';
+      const usr = `当前 5 色方案（顺序为浅底/主色/辅色/点缀/深字）：${JSON.stringify(cur)}\n用户微调要求：${feedback}`;
+      const out = await callAiJson(sys, usr);
+      if (Array.isArray(out.hexes) && out.hexes.length === 5) {
+        const used = new Set();
+        activePalette = out.hexes.map((hx, i) => {
+          const clean = String(hx).trim().toUpperCase();
+          if (!/^#[0-9A-F]{6}$/.test(clean)) return activePalette[i];
+          const near = findNearestInPool(hexToRgb(clean), COLOR_INDEX, used);
+          used.add(near.id);
+          return near;
+        });
+        palAnchor = activePalette[1];
+        gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+        forgeAnchorHex = activePalette[1].hex;
+        cmfItems = [];
+        renderGenerator();
+        const noteEl = document.getElementById(noteId);
+        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整说明：${out.reason}`; }
+        showToast('已完成 5 色方案 AI 微调');
+      }
+    } else if (target === 'forge') {
+      const curTokens = customForgeTokens || buildThemeTokens(forgeAnchorHex);
+      const sys = '你是资深 UI 视觉设计师。根据用户反馈微调 Light/Dark 语义色值（确保高可读性与克制高级感，避免整屏高饱和染色）。严格返回 JSON：{"light":{"background":"#...","foreground":"#...","card":"#...","primary":"#...","primaryFg":"#...","secondary":"#...","mutedFg":"#...","border":"#..."},"dark":{"background":"#...","foreground":"#...","card":"#...","primary":"#...","primaryFg":"#...","secondary":"#...","mutedFg":"#...","border":"#..."},"reason":"一句话中文说明"}。';
+      const usr = `当前 Theme Forge Token：${JSON.stringify(curTokens)}\n用户微调要求：${feedback}`;
+      const out = await callAiJson(sys, usr);
+      if (out.light && out.dark && out.light.background && out.dark.background) {
+        customForgeTokens = { light: { ...curTokens.light, ...out.light }, dark: { ...curTokens.dark, ...out.dark } };
+        renderThemeForge();
+        const noteEl = document.getElementById(noteId);
+        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整说明：${out.reason}`; }
+        showToast('已完成 UI 主题 AI 微调');
+      }
+    } else if (target === 'cmf') {
+      const cur = cmfItems.map(it => ({ role: it.role, ratio: it.ratio, hex: it.color.hex, material: it.material, finish: it.finish, tex: it.tex, note: it.note }));
+      const sys = '你是工业与空间 CMF 设计专家。tex 仅限 plaster|wood|weave|velvet|brushed|matte|terrazzo|ceramic|paper。严格返回 JSON：{"slots":[{"role":"...","ratio":55,"hex":"#RRGGBB","material":"...","finish":"...","tex":"plaster","note":"..."}],"reason":"一句话说明"}，共5项，ratio总和100。';
+      const usr = `当前领域：${cmfDomain}，当前 CMF：${JSON.stringify(cur)}\n用户微调要求：${feedback}`;
+      const out = await callAiJson(sys, usr);
+      if (Array.isArray(out.slots) && out.slots.length === 5) {
+        const used = new Set();
+        cmfItems = out.slots.map((sl, i) => {
+          const clean = String(sl.hex || '').trim().toUpperCase();
+          const c = /^#[0-9A-F]{6}$/.test(clean) ? findNearestInPool(hexToRgb(clean), COLOR_INDEX, used) : cmfItems[i].color;
+          used.add(c.id);
+          return { color: c, role: sl.role || cmfItems[i].role, ratio: Number(sl.ratio) || cmfItems[i].ratio, material: sl.material || cmfItems[i].material, finish: sl.finish || cmfItems[i].finish, tex: sl.tex || cmfItems[i].tex, note: sl.note || cmfItems[i].note };
+        });
+        renderCmf();
+        const noteEl = document.getElementById(noteId);
+        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整说明：${out.reason}`; }
+        showToast('已完成 CMF 方案 AI 微调');
+      }
+    }
+  } catch (e) {
+    showToast(e.message || 'AI 微调失败');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
+}
+
 // ======================== Optional Local Server Enhancements ========================
 let localApiReady = false;
 async function detectLocalServer() {
@@ -1934,6 +2116,7 @@ async function detectLocalServer() {
       const badge = document.getElementById('localBadge');
       if (badge) { badge.style.display = 'inline-block'; badge.textContent = `⚡ 本机增强 (${data.engine})`; }
       document.querySelectorAll('.local-only').forEach(el => { el.style.display = 'inline-flex'; });
+      syncAiButtonState();
     }
   } catch (e) {}
 }
@@ -2114,7 +2297,7 @@ function applyPickedRgb(r, g, b) {
   });
 
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeCardPreview();
+    if (e.key === 'Escape') { closeCardPreview(); closeAiSettings(); }
     if (activeTab === 'generator' && e.code === 'Space' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
       e.preventDefault();
       regeneratePalette(true);
@@ -2123,6 +2306,7 @@ function applyPickedRgb(r, g, b) {
 
   initPools();
   updateFavBadge();
+  syncAiButtonState();
   renderAtlas();
   loadPaletteFromHash();
   detectLocalServer();

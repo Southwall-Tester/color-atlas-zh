@@ -461,6 +461,15 @@ table.match-mode .match-only { display: table-cell; }
 .cmf-field:focus { border-color: var(--accent); background: #fff; }
 .cmf-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; margin-bottom: 2px; display: block; }
 
+/* AI Refine Bar */
+.ai-refine-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+  margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border);
+}
+.ai-note {
+  margin-top: 6px; font-size: 0.8rem; color: #1d4ed8; display: none;
+}
+
 /* HD Card Preview Modal */
 .card-modal {
   position: fixed; inset: 0; z-index: 90; display: none;
