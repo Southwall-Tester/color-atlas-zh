@@ -213,7 +213,7 @@ def ai_naming(hex_code, style="felissimo"):
 def generate_cmf_brief(brief, domain="interior"):
     prompt = (
         f"你是工业与空间 CMF 设计专家。请根据需求「{brief}」（领域：{domain}）生成 5 组 CMF 方案，"
-        '严格返回 JSON 对象：{"slots":[{"role":"...","hex":"#RRGGBB","ratio":55,"material":"...","finish":"...","tex":"plaster|wood|weave|velvet|brushed|matte|terrazzo|ceramic|paper","note":"..."}]}，5项 ratio 之和为 100。'
+        '严格返回 JSON 对象：{"slots":[{"role":"...","hex":"#RRGGBB","ratio":55,"material":"...","finish":"...","tex":"plaster|wood|weave|velvet|glass|frosted|fluted|brushed|matte|terrazzo|marble|ceramic|leather|paper","note":"..."}]}，5项 ratio 之和为 100。'
     )
     llm_out = _call_external_llm(prompt)
     if llm_out:

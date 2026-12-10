@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Color Atlas ZH · 13 大色池中文色彩工作台</title>
-<link rel="stylesheet" href="assets/workbench.css?v=20261210b">
+<link rel="stylesheet" href="assets/workbench.css?v=20261210c">
 </head>
 <body>
 <header class="topbar">
@@ -234,8 +234,9 @@
         <p>基于当前 5 色方案自动匹配材质、表面工艺、面积占比与程序化纹理小样，一键导出高清 CMF 提案板 PNG 或规格表。<strong>左键点击材质色块微调颜色 · 右键复制色号</strong>。</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="ctrl-btn primary" onclick="exportCmfBoardPNG()">📥 导出高清 CMF 提案板 PNG</button>
-        <button type="button" class="ctrl-btn" onclick="copyCmfMarkdown()">📋 复制 CMF 规格表 (MD)</button>
+        <button type="button" class="ctrl-btn primary" onclick="previewCmfBoard()">🖼️ 预览提案板</button>
+        <button type="button" class="ctrl-btn" onclick="exportCmfBoardPNG()">📥 导出 PNG</button>
+        <button type="button" class="ctrl-btn" onclick="copyCmfMarkdown()">📋 复制规格表 (MD)</button>
       </div>
     </div>
 
@@ -473,7 +474,7 @@
 </div>
 
 <div id="toast"></div>
-<script src="assets/atlas-data.js?v=20261210b"></script>
-<script src="assets/workbench.js?v=20261210b"></script>
+<script src="assets/atlas-data.js?v=20261210c"></script>
+<script src="assets/workbench.js?v=20261210c"></script>
 </body>
 </html>
