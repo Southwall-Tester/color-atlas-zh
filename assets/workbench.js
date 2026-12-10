@@ -1,0 +1,1233 @@
+// Color Atlas ZH · 6-Module Multi-Pool Workbench Engine (100% Static Client-Side)
+const POOLS = window.ATLAS_POOLS || [];
+const ALL_COLORS = window.ATLAS_COLORS || [];
+const INSPIRATION_BANK = window.ATLAS_INSPIRATION || [];
+
+// ======================== Color Math ========================
+function hexToRgb(hex) {
+  const h = String(hex || '#888888').replace('#', '');
+  return [parseInt(h.slice(0,2),16)||0, parseInt(h.slice(2,4),16)||0, parseInt(h.slice(4,6),16)||0];
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  let h = 0, s = 0, l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (mx === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  return [h, s * 100, l * 100];
+}
+function hslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  s = Math.max(0, Math.min(100, s)) / 100;
+  l = Math.max(0, Math.min(100, l)) / 100;
+  const c = (1 - Math.abs(2*l - 1)) * s;
+  const x = c * (1 - Math.abs(((h/60) % 2) - 1));
+  const m = l - c/2;
+  let r=0, g=0, b=0;
+  if (h < 60) [r,g,b] = [c,x,0];
+  else if (h < 120) [r,g,b] = [x,c,0];
+  else if (h < 180) [r,g,b] = [0,c,x];
+  else if (h < 240) [r,g,b] = [0,x,c];
+  else if (h < 300) [r,g,b] = [x,0,c];
+  else [r,g,b] = [c,0,x];
+  return [Math.round((r+m)*255), Math.round((g+m)*255), Math.round((b+m)*255)];
+}
+function rgbToLab(r, g, b) {
+  let [sr, sg, sb] = [r/255, g/255, b/255].map(c => c <= 0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4));
+  let x = (sr*0.4124564 + sg*0.3575761 + sb*0.1804375) / 0.95047;
+  let y = (sr*0.2126729 + sg*0.7151522 + sb*0.0721750) / 1.00000;
+  let z = (sr*0.0193339 + sg*0.1191920 + sb*0.9503041) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787*t + 16/116);
+  const fx = f(x), fy = f(y), fz = f(z);
+  return [116*fy - 16, 500*(fx - fy), 200*(fy - fz)];
+}
+function rgbToOklch(r, g, b) {
+  const lin = c => { c /= 255; return c <= 0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); };
+  const lr = lin(r), lg = lin(g), lb = lin(b);
+  const l = Math.cbrt(0.4122214708*lr + 0.5363325363*lg + 0.0514459929*lb);
+  const m = Math.cbrt(0.2119034982*lr + 0.6806995451*lg + 0.1073969566*lb);
+  const s = Math.cbrt(0.0883024619*lr + 0.2817188376*lg + 0.6299787005*lb);
+  const L = 0.2104542553*l + 0.7936177850*m - 0.0040720468*s;
+  const a = 1.9779984951*l - 2.4285922050*m + 0.4505937099*s;
+  const bk = 0.0259040371*l + 0.7827717662*m - 0.8086757660*s;
+  const C = Math.sqrt(a*a + bk*bk);
+  const H = C < 0.0001 ? 0 : ((Math.atan2(bk, a) * 180 / Math.PI) + 360) % 360;
+  return `oklch(${(L*100).toFixed(1)}% ${C.toFixed(3)} ${H.toFixed(1)})`;
+}
+function ciede2000(lab1, lab2) {
+  const [L1, a1, b1] = lab1, [L2, a2, b2] = lab2;
+  const rad = Math.PI / 180, deg = 180 / Math.PI;
+  const C1 = Math.sqrt(a1*a1 + b1*b1), C2 = Math.sqrt(a2*a2 + b2*b2);
+  const Cbar7 = Math.pow((C1+C2)/2, 7);
+  const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + Math.pow(25, 7))));
+  const a1p = (1+G)*a1, a2p = (1+G)*a2;
+  const C1p = Math.sqrt(a1p*a1p + b1*b1), C2p = Math.sqrt(a2p*a2p + b2*b2);
+  const hp = (a, b) => (a === 0 && b === 0) ? 0 : ((Math.atan2(b, a)*deg + 360) % 360);
+  const h1p = hp(a1p, b1), h2p = hp(a2p, b2);
+  const dLp = L2 - L1, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) {
+    const diff = h2p - h1p;
+    dhp = Math.abs(diff) <= 180 ? diff : (diff > 180 ? diff - 360 : diff + 360);
+  }
+  const dHp = 2 * Math.sqrt(C1p*C2p) * Math.sin((dhp/2)*rad);
+  const Lbarp = (L1+L2)/2, Cbarp = (C1p+C2p)/2;
+  let hbarp = h1p + h2p;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h1p - h2p) <= 180) hbarp = (h1p + h2p) / 2;
+    else if (h1p + h2p < 360) hbarp = (h1p + h2p + 360) / 2;
+    else hbarp = (h1p + h2p - 360) / 2;
+  }
+  const T = 1 - 0.17*Math.cos((hbarp-30)*rad) + 0.24*Math.cos((2*hbarp)*rad) + 0.32*Math.cos((3*hbarp+6)*rad) - 0.20*Math.cos((4*hbarp-63)*rad);
+  const dTheta = 30 * Math.exp(-Math.pow((hbarp-275)/25, 2));
+  const Cbarp7 = Math.pow(Cbarp, 7);
+  const RC = 2 * Math.sqrt(Cbarp7 / (Cbarp7 + Math.pow(25, 7)));
+  const L50sq = Math.pow(Lbarp - 50, 2);
+  const SL = 1 + (0.015*L50sq)/Math.sqrt(20+L50sq);
+  const SC = 1 + 0.045*Cbarp;
+  const SH = 1 + 0.015*Cbarp*T;
+  const RT = -Math.sin(2*dTheta*rad)*RC;
+  return Math.sqrt(Math.pow(dLp/SL,2) + Math.pow(dCp/SC,2) + Math.pow(dHp/SH,2) + RT*(dCp/SC)*(dHp/SH));
+}
+function relLuminance(rgb) {
+  const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); });
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+function contrastRatio(hex1, hex2) {
+  const l1 = relLuminance(hexToRgb(hex1)), l2 = relLuminance(hexToRgb(hex2));
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+function bestInk(hex) {
+  return contrastRatio(hex, '#111827') >= contrastRatio(hex, '#FFFFFF') ? '#111827' : '#FFFFFF';
+}
+function wcagBadge(ratio) {
+  if (ratio >= 7) return { label: 'AAA', bg: '#dcfce7', fg: '#166534' };
+  if (ratio >= 4.5) return { label: 'AA', bg: '#dbeafe', fg: '#1d4ed8' };
+  if (ratio >= 3) return { label: 'AA 大字', bg: '#fef3c7', fg: '#92400e' };
+  return { label: '对比偏低', bg: '#fee2e2', fg: '#991b1b' };
+}
+function blendHue(h1, h2, w2) {
+  let diff = ((h2 - h1 + 540) % 360) - 180;
+  return (h1 + diff * w2 + 360) % 360;
+}
+
+// ======================== Indexes ========================
+const COLOR_INDEX = ALL_COLORS.map(c => {
+  const rgb = c.rgb || hexToRgb(c.hex);
+  const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+  const lab = rgbToLab(rgb[0], rgb[1], rgb[2]);
+  const searchBlob = `${c.code} ${c.pool_name} ${c.sub} ${c.hex} ${c.name} ${c.alt} ${c.desc} ${c.note}`.toLowerCase();
+  return { ...c, rgb, hsl, lab, searchBlob };
+});
+const COLOR_BY_ID = new Map(COLOR_INDEX.map(c => [c.id, c]));
+const INSPIRATION_INDEX = INSPIRATION_BANK.map(item => {
+  const rgb = hexToRgb(item.hex);
+  return { ...item, rgb, lab: rgbToLab(rgb[0], rgb[1], rgb[2]) };
+});
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ======================== Smart Search Engine ========================
+function parseColorInput(raw) {
+  const s = raw.trim();
+  if (!s) return null;
+  const hex6 = s.match(/^#?([0-9a-fA-F]{6})$/);
+  if (hex6) return hexToRgb('#' + hex6[1]);
+  const hex3 = s.match(/^#([0-9a-fA-F]{3})$/);
+  if (hex3) return hexToRgb('#' + hex3[1].split('').map(ch => ch + ch).join(''));
+  const rgbMatch = s.match(/^(?:rgba?\s*\(\s*)?(\d{1,3})\s*[,\s，]+\s*(\d{1,3})\s*[,\s，]+\s*(\d{1,3})(?:\s*\))?$/i);
+  if (rgbMatch) {
+    const vals = [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    if (vals.every(v => v >= 0 && v <= 255)) return vals;
+  }
+  return null;
+}
+
+const NL_BASE_COLORS = [
+  ['蒂芙尼蓝',174,62,64],['雾霾蓝',208,28,56],['克莱因蓝',224,92,46],['牛仔蓝',210,38,48],
+  ['薰衣草紫',265,45,72],['薰衣草',265,45,72],['香芋紫',278,38,72],['丁香紫',282,36,70],
+  ['烟熏豆沙',354,28,56],['干玫瑰',352,28,58],['樱花粉',348,72,86],['蜜桃粉',10,78,80],
+  ['珊瑚粉',8,74,68],['牛油果绿',88,38,54],['橄榄绿',72,36,38],['薄荷绿',156,52,74],
+  ['抹茶绿',95,36,52],['鼠尾草绿',138,18,58],['祖母绿',148,72,40],['孔雀蓝',188,78,38],
+  ['普鲁士蓝',208,75,25],['藏青',224,52,24],['藏蓝',224,55,26],['宝蓝',222,80,46],
+  ['钴蓝',216,82,48],['湖蓝',194,64,56],['天蓝',202,78,66],['冰蓝',194,72,88],
+  ['冰青',182,70,90],['水蓝',196,68,74],['海蓝',206,74,48],['靛蓝',236,54,34],
+  ['酒红',346,62,30],['勃艮第',344,60,28],['砖红',10,56,44],['陶土',14,46,50],
+  ['赤陶',14,52,48],['朱红',8,84,52],['绯红',350,78,52],['枣红',352,54,34],
+  ['草莓红',352,78,56],['西瓜红',354,76,60],['番茄红',8,80,54],['玫红',332,78,54],
+  ['洋红',324,80,52],['品红',322,82,50],['豆沙',355,30,58],['玫瑰',348,52,62],
+  ['珊瑚',10,76,64],['蜜柑',28,90,56],['橘红',14,86,54],['橙红',16,86,54],
+  ['橘黄',34,90,58],['橙黄',36,90,58],['奶杏',30,62,84],['杏色',28,70,76],
+  ['杏',28,70,76],['鹅黄',50,82,76],['柠檬黄',56,92,62],['明黄',52,92,58],
+  ['姜黄',40,72,50],['芥末黄',46,58,46],['土黄',38,48,48],['琥珀',34,76,46],
+  ['金色',44,78,54],['香槟',38,44,82],['米白',42,36,92],['奶白',40,42,94],
+  ['象牙',42,40,90],['米色',38,34,82],['卡其',38,30,64],['驼色',32,36,56],
+  ['焦糖',26,62,44],['肉桂',20,44,48],['奶茶',28,32,70],['咖啡',24,38,30],
+  ['可可',20,34,32],['巧克力',22,44,26],['青柠',76,84,52],['草绿',106,56,48],
+  ['嫩绿',96,62,68],['翠绿',144,68,44],['松绿',152,42,32],['墨绿',156,48,22],
+  ['军绿',78,28,34],['蓝绿',174,58,44],['青绿',164,60,48],['黄绿',82,68,54],
+  ['葡萄紫',288,52,42],['紫红',318,62,44],['梅子',326,44,38],['蓝紫',252,56,52],
+  ['雪白',200,14,96],['银灰',210,8,76],['炭黑',220,10,16],
+  ['红',356,76,52],['粉',346,70,78],['橘',26,88,58],['橙',28,88,56],
+  ['黄',50,88,60],['绿',132,52,46],['青',180,62,54],['蓝',212,72,52],
+  ['紫',276,52,54],['棕',24,42,38],['褐',22,34,36],['咖',24,36,36],
+  ['灰',210,6,58],['白',0,0,96],['黑',220,8,12]
+];
+const NL_MODIFIER_RE = /(极浅|超浅|非常浅|很浅|很淡|微浅|略浅|偏浅|稍浅|极深|超深|非常深|很深|微深|略深|偏深|稍深|偏暗|很暗|极暗|很亮|极亮|偏亮|高饱和|低饱和|极低饱和|偏灰|带灰|微灰|略灰|很灰|灰调|雾感|雾霾|烟熏|莫兰迪|复古|褪色|奶味|奶油|奶呼呼|马卡龙|荧光|霓虹|鲜艳|明艳|清透|冰透|偏暖|暖调|偏冷|冷调|偏红|带红|偏粉|带粉|偏橘|带橘|偏橙|带橙|偏黄|带黄|偏绿|带绿|偏青|带青|偏蓝|带蓝|偏紫|带紫|偏棕|带棕|一点|带点|浅|淡|深|暗|亮|浓|嫩|暖|冷)/;
+
+function parseNaturalColor(raw, hasExactTextMatches) {
+  const s = raw.trim();
+  if (!s || s.length < 2 || s.length > 28) return null;
+  if (/^[a-zA-Z0-9#\s,().]+$/.test(s)) return null;
+  const hasModifier = NL_MODIFIER_RE.test(s);
+  if (hasExactTextMatches && !hasModifier) return null;
+
+  let tintColor = null;
+  const tintMap = { '红':356,'粉':346,'橘':26,'橙':28,'黄':50,'绿':132,'青':180,'蓝':212,'紫':276,'棕':24 };
+  const tintMatch = s.match(/(?:偏|带点|带一点|带|略带|微带)([红粉橘橙黄绿青蓝紫棕])/);
+  if (tintMatch) tintColor = tintMap[tintMatch[1]];
+
+  const cleaned = tintMatch ? s.replace(tintMatch[0], '') : s;
+  let found = [], scan = cleaned;
+  for (const entry of NL_BASE_COLORS) {
+    const idx = scan.indexOf(entry[0]);
+    if (idx !== -1) {
+      found.push({ idx, entry });
+      scan = scan.replace(entry[0], ' '.repeat(entry[0].length));
+    }
+  }
+  if (!found.length) return null;
+  found.sort((a, b) => b.idx - a.idx);
+
+  let [h, sat, lit] = found[0].entry.slice(1);
+  if (found.length >= 2) {
+    const [h2, s2, l2] = found[1].entry.slice(1);
+    if (found[1].entry[0] === '灰') sat *= 0.45;
+    else if (found[1].entry[0] === '白') { lit = Math.min(94, lit + 18); sat *= 0.65; }
+    else if (found[1].entry[0] === '黑') lit = Math.max(12, lit - 22);
+    else { h = blendHue(h, h2, 0.4); sat = sat*0.6 + s2*0.4; lit = lit*0.6 + l2*0.4; }
+  }
+  if (tintColor !== null) { h = blendHue(h, tintColor, 0.28); if (sat < 18) sat = 28; }
+
+  if (/(极浅|超浅|非常浅|透白|发白)/.test(s)) { lit = Math.max(lit, 89); sat = Math.min(sat, 58); }
+  else if (/(很浅|很淡)/.test(s)) lit = Math.min(88, lit + 22);
+  else if (/(微浅|略浅|偏浅|稍浅|偏亮)/.test(s)) lit = Math.min(84, lit + 9);
+  else if (/(浅|淡|嫩|轻)/.test(s)) lit = Math.min(85, lit + 16);
+
+  if (/(极深|超深|非常深|午夜|暗夜)/.test(s)) lit = Math.min(lit, 18);
+  else if (/(很深|很暗|极暗)/.test(s)) lit = Math.max(14, lit - 22);
+  else if (/(微深|略深|偏深|稍深|偏暗)/.test(s)) lit = Math.max(18, lit - 10);
+  else if (/(深|暗|浓|沉)/.test(s)) lit = Math.max(16, lit - 16);
+
+  if (/(荧光|霓虹)/.test(s)) { sat = Math.max(sat, 94); lit = Math.max(48, Math.min(64, lit)); }
+  else if (/(高饱和|鲜艳|明艳|艳丽|艳)/.test(s)) sat = Math.min(96, sat + 22);
+  else if (/(鲜|清亮|明亮|亮)/.test(s)) { sat = Math.min(90, sat + 10); lit = Math.min(82, lit + 6); }
+
+  if (/(很灰|极灰|极低饱和)/.test(s)) sat *= 0.25;
+  else if (/(偏灰|带灰|微灰|略灰|灰调|低饱和|雾感|雾霾|烟熏|莫兰迪|复古|褪色|浊|旧)/.test(s)) sat *= 0.45;
+
+  if (/(奶味|奶油|奶呼呼|奶|马卡龙|粉彩|糖霜)/.test(s)) {
+    lit = Math.max(76, Math.min(90, lit + 14));
+    sat = Math.max(24, Math.min(62, sat * 0.78));
+  }
+  if (/(清透|冰透|冰)/.test(s)) lit = Math.max(82, Math.min(95, lit + 12));
+  if (/(偏暖|暖调|暖)/.test(s) && !s.includes('暖冬')) h = blendHue(h, 28, 0.18);
+  else if (/(偏冷|冷调|冷)/.test(s)) h = blendHue(h, 205, 0.18);
+
+  return hslToRgb(h, sat, lit);
+}
+
+function fuzzyScore(query, text) {
+  if (!query || !text) return 0;
+  if (text.includes(query)) return 100 + query.length * 5;
+  const qChars = Array.from(query).filter(c => !/[\s，,。的之色]/.test(c));
+  if (!qChars.length) return 0;
+  let hitChars = 0;
+  for (const ch of qChars) if (text.includes(ch)) hitChars++;
+  if (hitChars === 0) return 0;
+  const charRatio = hitChars / qChars.length;
+  let score = charRatio * 45;
+  let bigramHits = 0;
+  for (let i = 0; i < qChars.length - 1; i++) {
+    if (text.includes(qChars[i] + qChars[i+1])) bigramHits++;
+  }
+  if (qChars.length >= 2) score += (bigramHits / (qChars.length - 1)) * 45;
+  return (qChars.length === 1 && hitChars === 1) ? 55 : (charRatio >= 0.5 ? score : 0);
+}
+function fuzzyMatchCorpus(raw) {
+  const q = raw.trim().toLowerCase();
+  if (!q || q.length < 2) return null;
+  let best = null;
+  for (const c of COLOR_INDEX) {
+    const s = Math.max(fuzzyScore(q, (c.name||'').toLowerCase())*1.25, fuzzyScore(q, (c.desc||'').toLowerCase()), fuzzyScore(q, (c.alt||'').toLowerCase()));
+    if (s > (best ? best.score : 48)) best = { score: s, rgb: c.rgb, hex: c.hex, name: c.name, src: c.pool_name };
+  }
+  for (const it of INSPIRATION_INDEX) {
+    const s = Math.max(fuzzyScore(q, (it.short||'').toLowerCase())*1.25, fuzzyScore(q, (it.long||'').toLowerCase()));
+    if (s > (best ? best.score : 48)) best = { score: s, rgb: it.rgb, hex: it.hex, name: it.short, src: '灵感库' };
+  }
+  return best;
+}
+function getMatchedInspirations(r, g, b, pageOffset) {
+  const targetLab = rgbToLab(r, g, b);
+  const ranked = INSPIRATION_INDEX.map(it => {
+    const de = ciede2000(targetLab, it.lab);
+    const sim = Math.max(0, Math.min(100, 100 * Math.exp(-de / 32)));
+    return { ...it, de, sim };
+  }).sort((a, b) => a.de - b.de);
+  const page = (pageOffset || 0) % 4;
+  return ranked.slice(page * 6, page * 6 + 6);
+}
+
+// ======================== Harmony Generator Core ========================
+function findNearestInPool(targetRgb, poolList, usedIds) {
+  const tLab = rgbToLab(targetRgb[0], targetRgb[1], targetRgb[2]);
+  let best = null, bestDe = Infinity;
+  for (const c of poolList) {
+    if (usedIds.has(c.id)) continue;
+    const de = ciede2000(tLab, c.lab);
+    if (de < bestDe) { bestDe = de; best = c; }
+  }
+  return best || poolList[0];
+}
+
+function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
+  const poolList = poolId === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === poolId);
+  const candidates = poolList.length >= 5 ? poolList : COLOR_INDEX;
+  const [h, s, l] = anchorColor.hsl;
+  let targets = [];
+  if (mode === 'analogous') {
+    targets = [
+      hslToRgb(h, Math.min(92, s), Math.min(93, Math.max(85, l + 34))),
+      anchorColor.rgb,
+      hslToRgb(h + 26, Math.min(85, s * 0.92), Math.max(28, Math.min(72, l + 6))),
+      hslToRgb(h - 26, Math.min(85, s * 0.88), Math.max(24, Math.min(68, l - 8))),
+      hslToRgb(h + 10, Math.min(40, s * 0.5), Math.max(14, Math.min(26, l - 30)))
+    ];
+  } else if (mode === 'complementary') {
+    targets = [
+      hslToRgb(h, Math.min(28, s * 0.4), 93),
+      anchorColor.rgb,
+      hslToRgb(h + 180, Math.max(42, s * 0.92), Math.max(35, Math.min(62, l))),
+      hslToRgb(h + 180, Math.max(24, s * 0.55), 76),
+      hslToRgb(h, Math.min(35, s * 0.5), 20)
+    ];
+  } else if (mode === 'split') {
+    targets = [
+      hslToRgb(h, Math.min(24, s * 0.35), 94),
+      anchorColor.rgb,
+      hslToRgb(h + 150, Math.max(40, s * 0.85), Math.max(36, Math.min(64, l + 4))),
+      hslToRgb(h + 210, Math.max(40, s * 0.85), Math.max(36, Math.min(64, l - 4))),
+      hslToRgb(h + 180, Math.min(30, s * 0.45), 22)
+    ];
+  } else if (mode === 'triadic') {
+    targets = [
+      hslToRgb(h, Math.min(22, s * 0.3), 94),
+      anchorColor.rgb,
+      hslToRgb(h + 120, Math.max(38, s * 0.85), Math.max(38, Math.min(66, l))),
+      hslToRgb(h + 240, Math.max(38, s * 0.85), Math.max(38, Math.min(66, l))),
+      hslToRgb(h, Math.min(28, s * 0.4), 18)
+    ];
+  } else if (mode === 'morandi') {
+    targets = [
+      hslToRgb(h, 14, 90),
+      hslToRgb(h, Math.min(28, Math.max(14, s * 0.45)), Math.max(44, Math.min(64, l))),
+      hslToRgb(h + 32, 20, 68),
+      hslToRgb(h - 38, 18, 52),
+      hslToRgb(h + 12, 14, 30)
+    ];
+  } else if (mode === 'warmcool') {
+    const opp = (h >= 0 && h <= 100) || h >= 320 ? 205 : 26;
+    targets = [
+      hslToRgb(h, 20, 93),
+      anchorColor.rgb,
+      hslToRgb(opp, Math.max(45, s * 0.85), 50),
+      hslToRgb(opp + 20, 32, 74),
+      hslToRgb(opp - 10, 35, 22)
+    ];
+  } else {
+    // monochrome
+    targets = [
+      hslToRgb(h, Math.max(12, s * 0.45), 93),
+      hslToRgb(h, Math.max(22, s * 0.72), 75),
+      anchorColor.rgb,
+      hslToRgb(h, Math.min(88, s * 0.95), 38),
+      hslToRgb(h, Math.min(75, s * 0.8), 18)
+    ];
+  }
+
+  const used = new Set();
+  const result = new Array(5);
+  for (let i = 0; i < 5; i++) {
+    if (lockedSlots && lockedSlots[i]) {
+      result[i] = lockedSlots[i];
+      used.add(lockedSlots[i].id);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    if (!result[i]) {
+      const picked = (i === 1 && mode !== 'morandi' && mode !== 'monochrome' && !used.has(anchorColor.id) && (poolId === 'ALL' || anchorColor.pool === poolId))
+        ? anchorColor
+        : findNearestInPool(targets[i], candidates, used);
+      result[i] = picked;
+      used.add(picked.id);
+    }
+  }
+  return result;
+}
+
+// ======================== App State ========================
+const FAV_KEY = 'color_atlas_zh_favs_v1';
+function loadFavs() {
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { colors: [], palettes: [] };
+}
+let favStore = loadFavs();
+function saveFavs() {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favStore)); } catch (e) {}
+  updateFavBadge();
+}
+
+let activeTab = 'atlas';
+let activePool = 'ALL';
+let atlasView = 'table'; // 'table' | 'grid'
+let currentRows = [];
+let currentTargetHex = null;
+let visibleLimit = 120;
+let lastTargetRgb = null;
+let lastTargetKey = '';
+let lastTopSim = 0;
+let genOpen = false;
+let genSeedOffset = 0;
+
+// Palette & Lab & Gradient & Forge State
+const defaultAnchor = COLOR_INDEX.find(c => c.hex === '#4E8B73') || COLOR_INDEX[0];
+let palAnchor = defaultAnchor;
+let palMode = 'analogous';
+let palPool = 'ALL';
+let palLocks = [false, false, false, false, false];
+let activePalette = generateHarmonyPalette(palAnchor, palMode, palPool, null);
+let labRotation = 0;
+let gradAngle = 135;
+let gradType = 'linear';
+let gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+let forgeAnchorHex = activePalette[1].hex;
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+function copyText(text, label) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+  showToast(label || `已复制：${text}`);
+}
+function copyHex(hex) { copyText(hex, `已复制色值：${hex}`); }
+
+// ======================== Navigation ========================
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === 'view-' + tab));
+  if (tab === 'generator') renderGenerator();
+  else if (tab === 'lab') renderStyleLab();
+  else if (tab === 'gradients') renderGradients();
+  else if (tab === 'forge') renderThemeForge();
+  else if (tab === 'favorites') renderFavorites();
+}
+
+function sendColorTo(id, targetTab) {
+  const c = COLOR_BY_ID.get(id);
+  if (!c) return;
+  palAnchor = c;
+  palLocks = [false, true, false, false, false];
+  const locked = [null, c, null, null, null];
+  activePalette = generateHarmonyPalette(c, palMode, palPool, locked);
+  gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+  forgeAnchorHex = c.hex;
+  switchTab(targetTab);
+  showToast(`已载入「${c.name}」(${c.hex})`);
+}
+
+function toggleFavColor(id) {
+  const idx = favStore.colors.indexOf(id);
+  if (idx >= 0) { favStore.colors.splice(idx, 1); showToast('已取消收藏'); }
+  else { favStore.colors.unshift(id); showToast('已加入收藏夹'); }
+  saveFavs();
+  if (activeTab === 'atlas') renderRowsSlice();
+  if (activeTab === 'favorites') renderFavorites();
+}
+
+function updateFavBadge() {
+  const el = document.getElementById('favBadge');
+  if (el) el.textContent = String(favStore.colors.length + favStore.palettes.length);
+}
+
+// ======================== Tab 1: Atlas ========================
+function initPools() {
+  const bar = document.getElementById('poolBar');
+  const allBtn = `<button type="button" class="pool-pill active" data-pool="ALL" onclick="selectPool('ALL')">全部色池 <span class="cnt">${COLOR_INDEX.length}</span></button>`;
+  const poolBtns = POOLS.map(p => `<button type="button" class="pool-pill" data-pool="${p.id}" onclick="selectPool('${p.id}')">${escHtml(p.name)} <span class="cnt">${p.count}</span></button>`).join('');
+  bar.innerHTML = allBtn + poolBtns;
+
+  const genPoolSel = document.getElementById('genPoolSelect');
+  if (genPoolSel) {
+    genPoolSel.innerHTML = '<option value="ALL">全部 12 大色池混搭</option>' + POOLS.map(p => `<option value="${p.id}">仅限：${escHtml(p.name)} (${p.count})</option>`).join('');
+  }
+  rebuildSubSelect();
+}
+
+function selectPool(poolId) {
+  activePool = poolId;
+  document.querySelectorAll('.pool-pill').forEach(b => b.classList.toggle('active', b.dataset.pool === poolId));
+  const descEl = document.getElementById('poolDesc');
+  const meta = POOLS.find(p => p.id === poolId);
+  if (meta) {
+    descEl.style.display = 'block';
+    descEl.innerHTML = `<strong>${escHtml(meta.name)}</strong>（${escHtml(meta.en)} · ${meta.count} 色）：${escHtml(meta.desc)}`;
+  } else {
+    descEl.style.display = 'none';
+  }
+  rebuildSubSelect();
+  renderAtlas();
+}
+
+function rebuildSubSelect() {
+  const sel = document.getElementById('subSelect');
+  const prev = sel.value;
+  const poolRows = activePool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === activePool);
+  const subs = [], seen = new Set();
+  for (const c of poolRows) {
+    if (c.sub && !seen.has(c.sub)) { seen.add(c.sub); subs.push(c.sub); }
+  }
+  sel.innerHTML = `<option value="">全部分类 (${subs.length})</option>` + subs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+  if (seen.has(prev)) sel.value = prev;
+}
+
+function setAtlasView(mode) {
+  atlasView = mode;
+  document.getElementById('viewTableBtn').classList.toggle('active', mode === 'table');
+  document.getElementById('viewGridBtn').classList.toggle('active', mode === 'grid');
+  document.getElementById('tableWrap').style.display = mode === 'table' ? 'block' : 'none';
+  document.getElementById('galleryGrid').style.display = mode === 'grid' ? 'grid' : 'none';
+  renderRowsSlice();
+}
+
+function syncGenUI() {
+  const drawer = document.getElementById('genDrawer');
+  const btn = document.getElementById('genToggleBtn');
+  btn.classList.toggle('active', genOpen);
+  btn.textContent = genOpen ? '收起灵感起名' : '✨ 灵感起名';
+  if (!genOpen || !lastTargetRgb) { drawer.style.display = 'none'; return; }
+  const [r, g, b] = lastTargetRgb;
+  const items = getMatchedInspirations(r, g, b, genSeedOffset);
+  document.getElementById('genTitle').textContent = lastTopSim < 85
+    ? `✨ 当前色池无极近色（最高 ${lastTopSim.toFixed(1)}%）· 芬理希梦风灵感候选`
+    : '✨ 芬理希梦风 · 灵感候选色名';
+  document.getElementById('genSub').textContent = ' · 点击卡片一键复制';
+  document.getElementById('genCards').innerHTML = items.map(it => {
+    const copyVal = `${it.short}｜${it.long}（${it.hex}）`;
+    return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制灵感色名：${escHtml(it.short)}')">
+      <div class="gen-dot" style="background:${it.hex}"></div>
+      <div>
+        <div class="gen-short">${escHtml(it.short)} <span class="gen-tag">${escHtml(it.tag)}</span> <span style="font-size:0.72rem;color:var(--muted);font-weight:500;">${it.sim.toFixed(0)}%</span></div>
+        <div class="gen-long">${escHtml(it.long)}</div>
+      </div>
+    </div>`;
+  }).join('');
+  drawer.style.display = 'block';
+}
+function toggleGenDrawer() { if (!lastTargetRgb) return; genOpen = !genOpen; syncGenUI(); }
+function refreshGenNames() { if (!lastTargetRgb) return; genSeedOffset++; syncGenUI(); }
+
+function renderRowsSlice() {
+  const slice = currentRows.slice(0, visibleLimit);
+  const isMatch = Boolean(currentTargetHex);
+  const favSet = new Set(favStore.colors);
+
+  if (atlasView === 'table') {
+    const tbody = document.getElementById('tableBody');
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="10" class="empty-state">没有找到匹配的颜色。试试输入色值（如 <code>#4E8B73</code>）、中文描述（如 <code>偏灰的浅蓝绿</code>）或切换为「全部色池」。</td></tr>';
+    } else {
+      tbody.innerHTML = slice.map((c, idx) => {
+        const sw = isMatch
+          ? `<div class="compare-swatch" onclick="copyHex('${c.hex}')" title="左目标/右候选，点击复制 ${c.hex}"><span style="background:${currentTargetHex}"></span><span style="background:${c.hex}"></span></div>`
+          : `<div class="swatch" style="background:${c.hex}" onclick="copyHex('${c.hex}')" title="点击复制 ${c.hex}"></div>`;
+        const isFav = favSet.has(c.id);
+        return `<tr>
+          <td class="col-rank match-only">${isMatch ? `<span class="rank-pill ${idx===0?'top1':''}">#${idx+1}</span>` : ''}</td>
+          <td class="col-sim match-only">${isMatch ? `<span class="sim-score">${c.sim.toFixed(1)}%</span><span class="sim-de">ΔE ${c.de.toFixed(2)}</span>` : ''}</td>
+          <td><span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span></td>
+          <td style="color:var(--subtext);font-size:0.81rem;white-space:nowrap;">${escHtml(c.sub)}</td>
+          <td>${sw}</td>
+          <td onclick="copyHex('${c.hex}')" style="white-space:nowrap;">
+            <span class="hex-main">${c.hex}</span>
+            <span class="rgb-sub">rgb(${c.rgb[0]},${c.rgb[1]},${c.rgb[2]})</span>
+          </td>
+          <td style="font-weight:600;">${escHtml(c.name)}</td>
+          <td style="color:var(--subtext);font-size:0.81rem;">${escHtml(c.alt)}</td>
+          <td style="font-size:0.83rem;">${escHtml(c.desc)}</td>
+          <td class="col-actions">
+            <button class="act-btn" onclick="sendColorTo('${c.id}','generator')" title="以此色生成5色配色">配色</button>
+            <button class="act-btn" onclick="sendColorTo('${c.id}','lab')" title="放进网页/PPT/海报试色">试色</button>
+            <button class="act-btn ${isFav?'faved':''}" onclick="toggleFavColor('${c.id}')" title="收藏">${isFav?'★':'☆'}</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+  } else {
+    const grid = document.getElementById('galleryGrid');
+    if (!slice.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">没有找到匹配的颜色。</div>';
+    } else {
+      grid.innerHTML = slice.map(c => {
+        const isFav = favSet.has(c.id);
+        return `<div class="color-card">
+          <div class="color-card-top" style="background:${c.hex}" onclick="copyHex('${c.hex}')" title="点击复制 ${c.hex}">
+            <span class="color-card-hex">${c.hex}</span>
+            ${isMatch ? `<span class="color-card-sim">${c.sim.toFixed(1)}%</span>` : ''}
+          </div>
+          <div class="color-card-body">
+            <div class="color-card-name">
+              <span>${escHtml(c.name)}</span>
+              <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span>
+            </div>
+            <div class="color-card-alt">${escHtml(c.alt || c.sub)}</div>
+            <div class="color-card-desc">${escHtml(c.desc)}</div>
+            <div class="color-card-actions">
+              <button class="act-btn" onclick="sendColorTo('${c.id}','generator')">🧩 配色</button>
+              <button class="act-btn" onclick="sendColorTo('${c.id}','lab')">🖼️ 试色</button>
+              <button class="act-btn" onclick="sendColorTo('${c.id}','forge')">⚙️ Token</button>
+              <button class="act-btn ${isFav?'faved':''}" onclick="toggleFavColor('${c.id}')">${isFav?'★':'☆'}</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  const wrap = document.getElementById('loadMoreWrap');
+  if (currentRows.length > visibleLimit) {
+    wrap.style.display = 'block';
+    document.getElementById('loadMoreBtn').textContent = `显示更多（已显示 ${visibleLimit} / ${currentRows.length} 色）`;
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
+function loadMoreRows() { visibleLimit += 200; renderRowsSlice(); }
+
+function renderAtlas() {
+  const rawQ = document.getElementById('searchInput').value.trim();
+  const subVal = document.getElementById('subSelect').value;
+  visibleLimit = 120;
+
+  const pool = COLOR_INDEX.filter(c => {
+    const matchPool = activePool === 'ALL' || c.pool === activePool;
+    const matchSub = !subVal || c.sub === subVal;
+    return matchPool && matchSub;
+  });
+
+  const q = rawQ.toLowerCase();
+  const literalFiltered = q ? pool.filter(c => c.searchBlob.includes(q)) : pool;
+
+  const exactRgb = parseColorInput(rawQ);
+  const hasModifier = NL_MODIFIER_RE.test(rawQ);
+  const rawNlRgb = exactRgb ? null : parseNaturalColor(rawQ, literalFiltered.length > 0);
+  const rawFuzzyHit = (!exactRgb && literalFiltered.length === 0) ? fuzzyMatchCorpus(rawQ) : null;
+  const preferFuzzy = rawFuzzyHit && (rawFuzzyHit.score >= 110 || (rawFuzzyHit.score >= 85 && !hasModifier));
+  const fuzzyHit = preferFuzzy ? rawFuzzyHit : (!rawNlRgb ? rawFuzzyHit : null);
+  const nlRgb = preferFuzzy ? null : rawNlRgb;
+  const parsedRgb = exactRgb || nlRgb || (fuzzyHit ? fuzzyHit.rgb : null);
+
+  const table = document.getElementById('mainTable');
+  const strip = document.getElementById('matchStrip');
+  const swatchHeader = document.getElementById('swatchHeader');
+
+  if (parsedRgb) {
+    const [ri, gi, bi] = parsedRgb.map(v => Math.round(v));
+    const targetHex = rgbToHex(ri, gi, bi);
+    currentTargetHex = targetHex;
+    document.getElementById('rgbPicker').value = targetHex.toLowerCase();
+    const targetLab = rgbToLab(ri, gi, bi);
+    currentRows = pool.map(c => {
+      const de = ciede2000(targetLab, c.lab);
+      const sim = Math.max(0, Math.min(100, 100 * Math.exp(-de / 32)));
+      return { ...c, de, sim };
+    }).sort((a, b) => a.de - b.de);
+
+    table.classList.add('match-mode');
+    swatchHeader.textContent = '目标 / 候选';
+    strip.style.display = 'flex';
+    let prefix = '目标色：';
+    if (nlRgb) prefix = `语义解析“${escHtml(rawQ)}” → `;
+    else if (fuzzyHit) prefix = `全库反查“${escHtml(rawQ)}” ≈ 「${escHtml(fuzzyHit.name)}」(${escHtml(fuzzyHit.src)}) → `;
+    document.getElementById('targetChip').innerHTML = `<span class="target-dot" style="background:${targetHex}"></span>${prefix}RGB(${ri}, ${gi}, ${bi}) · ${targetHex}`;
+    document.getElementById('countStats').textContent = `相似度排序：${currentRows.length} 色`;
+
+    const newKey = `${ri},${gi},${bi}`;
+    lastTargetRgb = [ri, gi, bi];
+    lastTopSim = currentRows.length ? currentRows[0].sim : 0;
+    if (newKey !== lastTargetKey) {
+      lastTargetKey = newKey;
+      genSeedOffset = 0;
+      genOpen = lastTopSim < 85;
+    }
+    syncGenUI();
+  } else {
+    currentTargetHex = null;
+    currentRows = literalFiltered;
+    table.classList.remove('match-mode');
+    swatchHeader.textContent = '色块';
+    strip.style.display = 'none';
+    lastTargetRgb = null;
+    lastTargetKey = '';
+    genOpen = false;
+    document.getElementById('genDrawer').style.display = 'none';
+    document.getElementById('countStats').textContent = `显示 ${currentRows.length} / ${COLOR_INDEX.length} 色`;
+  }
+  renderRowsSlice();
+}
+
+function onPickerChange() {
+  const hex = document.getElementById('rgbPicker').value;
+  const [r, g, b] = hexToRgb(hex);
+  document.getElementById('searchInput').value = `rgb(${r}, ${g}, ${b})`;
+  renderAtlas();
+}
+function exitMatchMode() { document.getElementById('searchInput').value = ''; renderAtlas(); }
+function resetAll() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('subSelect').value = '';
+  selectPool('ALL');
+}
+
+// ======================== Tab 2: Palette Generator ========================
+const PAL_ROLES = ['浅底色 · Surface', '主色 · Primary', '辅色 · Secondary', '点缀色 · Accent', '深字色 · Ink'];
+
+function renderGenerator() {
+  document.getElementById('genAnchorPicker').value = palAnchor.hex.toLowerCase();
+  document.getElementById('genModeSelect').value = palMode;
+  document.getElementById('genPoolSelect').value = palPool;
+
+  const strip = document.getElementById('paletteStrip');
+  strip.innerHTML = activePalette.map((c, idx) => {
+    const ink = bestInk(c.hex);
+    const locked = palLocks[idx];
+    return `<div class="pal-col">
+      <div class="pal-swatch" style="background:${c.hex};color:${ink}" onclick="copyHex('${c.hex}')" title="点击复制 ${c.hex}">
+        <span class="pal-role" style="background:${ink==='#FFFFFF'?'rgba(0,0,0,0.26)':'rgba(255,255,255,0.68)'};color:${ink}">${PAL_ROLES[idx]}</span>
+        <div style="font-family:Consolas,monospace;font-size:0.78rem;opacity:0.88;">${rgbToOklch(c.rgb[0], c.rgb[1], c.rgb[2])}</div>
+      </div>
+      <div class="pal-meta">
+        <div class="pal-name">${escHtml(c.name)}</div>
+        <div class="pal-hex">${c.hex} · <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span></div>
+        <div class="pal-actions">
+          <button class="act-btn ${locked?'faved':''}" onclick="togglePalLock(${idx})">${locked?'🔒 已锁定':'🔓 锁定'}</button>
+          <button class="act-btn" onclick="rerollSingleSlot(${idx})">🎲 换此色</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function onGenControlsChange() {
+  palMode = document.getElementById('genModeSelect').value;
+  palPool = document.getElementById('genPoolSelect').value;
+  regeneratePalette(false);
+}
+function onGenAnchorPick() {
+  const hex = document.getElementById('genAnchorPicker').value;
+  const rgb = hexToRgb(hex);
+  const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
+  palAnchor = findNearestInPool(rgb, poolList.length ? poolList : COLOR_INDEX, new Set());
+  palLocks[1] = false;
+  regeneratePalette(false);
+}
+function regeneratePalette(randomAnchor) {
+  const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
+  const list = poolList.length ? poolList : COLOR_INDEX;
+  if (randomAnchor && !palLocks[1]) {
+    palAnchor = list[Math.floor(Math.random() * list.length)];
+  }
+  const lockedSlots = activePalette.map((c, i) => palLocks[i] ? c : null);
+  activePalette = generateHarmonyPalette(palAnchor, palMode, palPool, lockedSlots);
+  gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+  forgeAnchorHex = activePalette[1].hex;
+  renderGenerator();
+}
+function togglePalLock(idx) {
+  palLocks[idx] = !palLocks[idx];
+  renderGenerator();
+}
+function rerollSingleSlot(idx) {
+  const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
+  const list = poolList.length ? poolList : COLOR_INDEX;
+  const used = new Set(activePalette.map(c => c.id));
+  const cands = list.filter(c => !used.has(c.id));
+  if (cands.length) {
+    activePalette[idx] = cands[Math.floor(Math.random() * cands.length)];
+    renderGenerator();
+  }
+}
+function saveCurrentPalette() {
+  const entry = {
+    id: 'pal-' + Date.now(),
+    name: `${activePalette[1].name} · ${palMode}`,
+    colors: activePalette.map(c => ({ id: c.id, name: c.name, hex: c.hex, pool_name: c.pool_name }))
+  };
+  favStore.palettes.unshift(entry);
+  saveFavs();
+  showToast(`已收藏色板「${entry.name}」`);
+}
+function copyPaletteCSS() {
+  const vars = ['--color-surface','--color-primary','--color-secondary','--color-accent','--color-ink'];
+  const css = `:root {\n` + activePalette.map((c, i) => `  ${vars[i]}: ${c.hex}; /* ${c.name} · ${c.pool_name} */`).join('\n') + `\n}`;
+  copyText(css, '已复制 5 色 CSS 变量');
+}
+function copyPaletteJSON() {
+  const txt = JSON.stringify(activePalette.map(c => ({ name: c.name, hex: c.hex, pool: c.pool_name })), null, 2);
+  copyText(txt, '已复制 5 色 JSON');
+}
+
+// ======================== Tab 3: Style Lab ========================
+function getLabRoles() {
+  const p = activePalette;
+  const rot = labRotation % 3;
+  const bg = rot === 0 ? p[0].hex : (rot === 1 ? '#FFFFFF' : p[4].hex);
+  const fg = bestInk(bg);
+  const primary = p[1].hex;
+  const secondary = p[2].hex;
+  const accent = p[3].hex;
+  const ink = p[4].hex;
+  return { bg, fg, primary, secondary, accent, ink, p };
+}
+
+function rotateLabRoles() {
+  labRotation = (labRotation + 1) % 3;
+  renderStyleLab();
+}
+
+function renderStyleLab() {
+  const { bg, fg, primary, secondary, accent, ink, p } = getLabRoles();
+  const priInk = bestInk(primary);
+  const accInk = bestInk(accent);
+
+  document.getElementById('labPaletteChips').innerHTML = p.map(c =>
+    `<span class="dom-chip" onclick="copyHex('${c.hex}')"><span class="dom-dot" style="background:${c.hex}"></span>${escHtml(c.name)} ${c.hex}</span>`
+  ).join('');
+
+  // 1. Web Landing Page
+  document.getElementById('labWeb').innerHTML = `
+    <div style="background:${bg};color:${fg};border-radius:10px;padding:20px;border:1px solid rgba(0,0,0,0.08);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:0.78rem;">
+        <strong style="color:${primary};font-size:0.9rem;">● ${escHtml(p[1].name)} STUDIO</strong>
+        <div style="display:flex;gap:12px;opacity:0.75;"><span>作品集</span><span>色卡库</span><span>关于</span></div>
+      </div>
+      <div style="display:inline-block;padding:2px 9px;border-radius:999px;background:${accent};color:${accInk};font-size:0.72rem;font-weight:700;margin-bottom:8px;">${escHtml(p[1].pool_name)} · 东方色彩方案</div>
+      <h3 style="margin:0 0 8px;font-size:1.35rem;line-height:1.25;">把「${escHtml(p[1].name)}」放进真实界面里试色</h3>
+      <p style="margin:0 0 16px;font-size:0.83rem;opacity:0.82;">辅色 ${escHtml(p[2].name)} 与点缀色 ${escHtml(p[3].name)} 共同构成层次，告别孤立看色块的误判。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <span style="padding:8px 16px;border-radius:8px;background:${primary};color:${priInk};font-weight:600;font-size:0.82rem;">主操作按钮</span>
+        <span style="padding:8px 16px;border-radius:8px;border:1.5px solid ${secondary};color:${fg};font-weight:600;font-size:0.82rem;">次级按钮</span>
+      </div>
+    </div>`;
+
+  // 2. PPT Slide
+  document.getElementById('labSlide').innerHTML = `
+    <div style="background:${bg};color:${fg};border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,0.08);display:grid;grid-template-columns:12px 1fr;">
+      <div style="background:linear-gradient(180deg, ${primary}, ${secondary}, ${accent});"></div>
+      <div style="padding:20px;">
+        <div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:${primary};font-weight:700;">ANNUAL DESIGN REPORT · 2026</div>
+        <h3 style="margin:6px 0 12px;font-size:1.25rem;">${escHtml(p[1].name)}与${escHtml(p[2].name)}的视觉秩序</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+          <div style="background:${primary};color:${priInk};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">94.2%</div><div style="font-size:0.72rem;opacity:0.85;">视觉辨识度</div></div>
+          <div style="background:${secondary};color:${bestInk(secondary)};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">12 池</div><div style="font-size:0.72rem;opacity:0.85;">跨文化色库</div></div>
+          <div style="background:${accent};color:${accInk};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">1,774</div><div style="font-size:0.72rem;opacity:0.85;">标准命名色</div></div>
+        </div>
+      </div>
+    </div>`;
+
+  // 3. Editorial Poster / Cover
+  document.getElementById('labPoster').innerHTML = `
+    <div style="background:linear-gradient(135deg, ${primary} 0%, ${secondary} 100%);color:${priInk};border-radius:12px;padding:24px;position:relative;overflow:hidden;min-height:220px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;opacity:0.9;">
+        <span>COLOR ATLAS · 封面试色</span>
+        <span style="padding:2px 8px;border-radius:999px;background:${accent};color:${accInk};font-weight:700;">${p[1].hex}</span>
+      </div>
+      <div>
+        <div style="font-size:1.65rem;font-weight:800;letter-spacing:0.04em;margin-bottom:6px;">${escHtml(p[1].name)}</div>
+        <div style="font-size:0.84rem;opacity:0.92;">${escHtml(p[1].desc || p[1].alt)}</div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:14px;">
+        ${p.map(c => `<span style="width:22px;height:22px;border-radius:50%;background:${c.hex};border:2px solid rgba(255,255,255,0.75);"></span>`).join('')}
+      </div>
+    </div>`;
+
+  // 4. WCAG Contrast Matrix
+  const pairs = [
+    { title: '浅底 + 深字', bg: p[0].hex, fg: p[4].hex },
+    { title: '浅底 + 主色字', bg: p[0].hex, fg: p[1].hex },
+    { title: '主色按钮 + 自动字', bg: p[1].hex, fg: priInk },
+    { title: '辅色卡片 + 自动字', bg: p[2].hex, fg: bestInk(p[2].hex) },
+    { title: '点缀徽章 + 自动字', bg: p[3].hex, fg: accInk },
+    { title: '深底 + 浅底字', bg: p[4].hex, fg: p[0].hex }
+  ];
+  document.getElementById('labContrast').innerHTML = `<div class="contrast-grid">` + pairs.map(pr => {
+    const r = contrastRatio(pr.bg, pr.fg);
+    const b = wcagBadge(r);
+    return `<div class="contrast-card" style="background:${pr.bg};color:${pr.fg};">
+      <div style="font-weight:700;font-size:0.86rem;">${pr.title}</div>
+      <div style="font-size:0.75rem;opacity:0.85;font-family:Consolas,monospace;">${pr.fg} on ${pr.bg}</div>
+      <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+        <span class="wcag-pill" style="background:${b.bg};color:${b.fg};">${b.label}</span>
+        <span style="font-size:0.75rem;font-weight:700;font-family:Consolas,monospace;">${r.toFixed(2)}:1</span>
+      </div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+// ======================== Tab 4: Gradients ========================
+function getGradientCSS(colors, type, angle) {
+  return type === 'radial'
+    ? `radial-gradient(circle at center, ${colors.join(', ')})`
+    : `linear-gradient(${angle}deg, ${colors.join(', ')})`;
+}
+function renderGradients() {
+  const css = getGradientCSS(gradColors, gradType, gradAngle);
+  const stage = document.getElementById('gradStage');
+  stage.style.background = css;
+  const ink = bestInk(gradColors[0]);
+  stage.style.color = ink;
+  document.getElementById('gradCssText').textContent = `background: ${css};`;
+  document.getElementById('gradAngleVal').textContent = `${gradAngle}°`;
+  document.getElementById('gradStop1').value = gradColors[0].toLowerCase();
+  document.getElementById('gradStop2').value = gradColors[1].toLowerCase();
+  document.getElementById('gradStop3').value = gradColors[2].toLowerCase();
+
+  const presets = [
+    { name: '敦煌飞天 · 石绿流金', colors: ['#2B4C7E', '#4E8B73', '#C99A4E'] },
+    { name: '江南烟雨 · 月白黛蓝', colors: ['#EEF7F2', '#8699A6', '#2E4E7E'] },
+    { name: '法式马卡龙 · 莓果薄荷', colors: ['#F4A6B8', '#FCF0A6', '#BBE8D6'] },
+    { name: '多巴胺夏日 · 蜜桃电光', colors: ['#FF3E9D', '#FF9500', '#FFE600'] },
+    { name: '美拉德秋冬 · 焦糖肉桂', colors: ['#3B2314', '#A65E2E', '#D4B694'] },
+    { name: '赛博雨夜 · 洋红电青', colors: ['#0D0221', '#FF00A8', '#00F0FF'] },
+    { name: '莫兰迪静物 · 雾粉鼠尾草', colors: ['#C9A9A6', '#D8CFC4', '#94A194'] },
+    { name: '芬理希梦 · 晨雾极光', colors: ['#ADE1D6', '#8D9BE2', '#D69FAF'] }
+  ];
+  document.getElementById('gradPresets').innerHTML = presets.map((pr, idx) => {
+    const bg = getGradientCSS(pr.colors, 'linear', 135);
+    const k = bestInk(pr.colors[0]);
+    return `<div class="grad-preset" style="background:${bg};color:${k};" onclick='applyGradPreset(${JSON.stringify(pr.colors)})'>
+      <strong style="font-size:0.86rem;">${pr.name}</strong>
+      <span style="font-size:0.72rem;font-family:Consolas,monospace;opacity:0.88;">${pr.colors.join(' → ')}</span>
+    </div>`;
+  }).join('');
+}
+function onGradControlChange() {
+  gradAngle = Number(document.getElementById('gradAngle').value);
+  gradType = document.getElementById('gradType').value;
+  gradColors = [
+    document.getElementById('gradStop1').value.toUpperCase(),
+    document.getElementById('gradStop2').value.toUpperCase(),
+    document.getElementById('gradStop3').value.toUpperCase()
+  ];
+  renderGradients();
+}
+function applyGradPreset(colors) { gradColors = colors.slice(); renderGradients(); }
+function randomPoolGradient() {
+  const c1 = COLOR_INDEX[Math.floor(Math.random() * COLOR_INDEX.length)];
+  const p = generateHarmonyPalette(c1, 'analogous', 'ALL', null);
+  gradColors = [p[1].hex, p[2].hex, p[3].hex];
+  renderGradients();
+}
+function copyGradientCSS() {
+  const css = `background: ${getGradientCSS(gradColors, gradType, gradAngle)};`;
+  copyText(css, '已复制渐变 CSS');
+}
+
+// ======================== Tab 5: Theme Forge ========================
+function buildThemeTokens(hex) {
+  const rgb = hexToRgb(hex);
+  const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+  const priHex = hex.toUpperCase();
+  const priFg = bestInk(priHex);
+  const darkPriRgb = hslToRgb(h, Math.min(82, Math.max(45, s)), Math.min(72, Math.max(56, l + 12)));
+  const darkPriHex = rgbToHex(...darkPriRgb);
+  const darkPriFg = bestInk(darkPriHex);
+
+  const light = {
+    background: rgbToHex(...hslToRgb(h, Math.min(18, s * 0.25), 98)),
+    foreground: rgbToHex(...hslToRgb(h, Math.min(20, s * 0.3), 11)),
+    card: '#FFFFFF',
+    primary: priHex,
+    primaryFg: priFg,
+    secondary: rgbToHex(...hslToRgb(h, Math.min(24, s * 0.35), 93)),
+    mutedFg: rgbToHex(...hslToRgb(h, Math.min(14, s * 0.2), 45)),
+    border: rgbToHex(...hslToRgb(h, Math.min(18, s * 0.28), 87))
+  };
+  const dark = {
+    background: rgbToHex(...hslToRgb(h, Math.min(24, s * 0.35), 9)),
+    foreground: rgbToHex(...hslToRgb(h, Math.min(14, s * 0.2), 95)),
+    card: rgbToHex(...hslToRgb(h, Math.min(22, s * 0.32), 13)),
+    primary: darkPriHex,
+    primaryFg: darkPriFg,
+    secondary: rgbToHex(...hslToRgb(h, Math.min(22, s * 0.3), 19)),
+    mutedFg: rgbToHex(...hslToRgb(h, Math.min(14, s * 0.2), 66)),
+    border: rgbToHex(...hslToRgb(h, Math.min(18, s * 0.25), 24))
+  };
+  return { light, dark };
+}
+
+function renderForgeBox(title, t) {
+  const ratio = contrastRatio(t.primary, t.primaryFg);
+  const b = wcagBadge(ratio);
+  return `<div class="forge-preview" style="background:${t.background};color:${t.foreground};border-color:${t.border};">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <strong style="font-size:0.9rem;">${title}</strong>
+      <span class="wcag-pill" style="background:${b.bg};color:${b.fg};">主按钮 ${b.label} (${ratio.toFixed(1)}:1)</span>
+    </div>
+    <div style="background:${t.card};border:1px solid ${t.border};border-radius:10px;padding:14px;">
+      <div style="font-weight:700;font-size:0.95rem;margin-bottom:4px;">组件语义预览卡片</div>
+      <div style="font-size:0.8rem;color:${t.mutedFg};margin-bottom:12px;">自动推导背景、卡片、正文、边框与高可读性按钮前景。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <span style="padding:7px 14px;border-radius:8px;background:${t.primary};color:${t.primaryFg};font-size:0.8rem;font-weight:600;">Primary Action</span>
+        <span style="padding:7px 14px;border-radius:8px;background:${t.secondary};color:${t.foreground};font-size:0.8rem;font-weight:600;">Secondary</span>
+        <span style="padding:7px 12px;border-radius:8px;border:1px solid ${t.border};color:${t.mutedFg};font-size:0.8rem;">Outline</span>
+      </div>
+      <div style="padding:8px 10px;border-radius:8px;border:1px solid ${t.border};background:${t.background};color:${t.mutedFg};font-size:0.78rem;">输入框占位样式预览 · border ${t.border}</div>
+    </div>
+  </div>`;
+}
+
+function renderThemeForge() {
+  document.getElementById('forgePicker').value = forgeAnchorHex.toLowerCase();
+  const nearest = findNearestInPool(hexToRgb(forgeAnchorHex), COLOR_INDEX, new Set());
+  document.getElementById('forgeAnchorLabel').textContent = `锚点色 ${forgeAnchorHex}（最接近：${nearest.name} · ${nearest.pool_name}）`;
+
+  const { light, dark } = buildThemeTokens(forgeAnchorHex);
+  document.getElementById('forgeGrid').innerHTML =
+    renderForgeBox('☀️ Light 浅色主题', light) +
+    renderForgeBox('🌙 Dark 深色主题', dark);
+
+  const ok = hex => rgbToOklch(...hexToRgb(hex));
+  const css = `:root {
+  --background: ${light.background}; /* ${ok(light.background)} */
+  --foreground: ${light.foreground}; /* ${ok(light.foreground)} */
+  --card: ${light.card};
+  --primary: ${light.primary}; /* ${ok(light.primary)} */
+  --primary-foreground: ${light.primaryFg};
+  --secondary: ${light.secondary};
+  --muted-foreground: ${light.mutedFg};
+  --border: ${light.border};
+}
+
+.dark {
+  --background: ${dark.background}; /* ${ok(dark.background)} */
+  --foreground: ${dark.foreground}; /* ${ok(dark.foreground)} */
+  --card: ${dark.card};
+  --primary: ${dark.primary}; /* ${ok(dark.primary)} */
+  --primary-foreground: ${dark.primaryFg};
+  --secondary: ${dark.secondary};
+  --muted-foreground: ${dark.mutedFg};
+  --border: ${dark.border};
+}`;
+  document.getElementById('forgeCode').textContent = css;
+}
+function onForgePick() { forgeAnchorHex = document.getElementById('forgePicker').value.toUpperCase(); renderThemeForge(); }
+function copyForgeCSS() { copyText(document.getElementById('forgeCode').textContent, '已复制 globals.css 语义主题'); }
+
+// ======================== Tab 6: Favorites ========================
+function renderFavorites() {
+  const cWrap = document.getElementById('favColorsWrap');
+  const pWrap = document.getElementById('favPalettesWrap');
+  const cols = favStore.colors.map(id => COLOR_BY_ID.get(id)).filter(Boolean);
+
+  if (!cols.length) {
+    cWrap.innerHTML = '<div class="empty-state">还没有收藏单色。在「色卡图鉴」里点击任意颜色的 ☆ 即可收藏。</div>';
+  } else {
+    cWrap.innerHTML = '<div class="gallery-grid" style="display:grid;">' + cols.map(c => `
+      <div class="color-card">
+        <div class="color-card-top" style="background:${c.hex}" onclick="copyHex('${c.hex}')"><span class="color-card-hex">${c.hex}</span></div>
+        <div class="color-card-body">
+          <div class="color-card-name"><span>${escHtml(c.name)}</span><span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span></div>
+          <div class="color-card-actions">
+            <button class="act-btn" onclick="sendColorTo('${c.id}','generator')">配色</button>
+            <button class="act-btn" onclick="sendColorTo('${c.id}','lab')">试色</button>
+            <button class="act-btn faved" onclick="toggleFavColor('${c.id}')">移除</button>
+          </div>
+        </div>
+      </div>`).join('') + '</div>';
+  }
+
+  if (!favStore.palettes.length) {
+    pWrap.innerHTML = '<div class="empty-state">还没有收藏 5 色色板。在「配色生成」里点击「⭐ 收藏此色板」即可保存。</div>';
+  } else {
+    pWrap.innerHTML = '<div class="fav-grid">' + favStore.palettes.map((pl, idx) => `
+      <div class="fav-pal-card">
+        <div class="fav-pal-swatches">${pl.colors.map(x => `<div style="background:${x.hex}" title="${escHtml(x.name)} ${x.hex}"></div>`).join('')}</div>
+        <div class="fav-pal-body">
+          <strong style="font-size:0.84rem;">${escHtml(pl.name)}</strong>
+          <div style="display:flex;gap:5px;">
+            <button class="act-btn" onclick="loadFavPalette(${idx})">载入试色</button>
+            <button class="act-btn" onclick="removeFavPalette(${idx})">删除</button>
+          </div>
+        </div>
+      </div>`).join('') + '</div>';
+  }
+}
+function loadFavPalette(idx) {
+  const pl = favStore.palettes[idx];
+  if (!pl) return;
+  const resolved = pl.colors.map(x => COLOR_BY_ID.get(x.id) || COLOR_INDEX[0]);
+  activePalette = resolved;
+  palAnchor = resolved[1];
+  gradColors = [resolved[1].hex, resolved[2].hex, resolved[3].hex];
+  forgeAnchorHex = resolved[1].hex;
+  switchTab('lab');
+  showToast(`已载入收藏色板「${pl.name}」`);
+}
+function removeFavPalette(idx) {
+  favStore.palettes.splice(idx, 1);
+  saveFavs();
+  renderFavorites();
+}
+function exportFavoritesJSON() {
+  const txt = JSON.stringify(favStore, null, 2);
+  copyText(txt, '已复制全部收藏数据 JSON');
+}
+
+// ======================== Local Photo Picker ========================
+let photoCtx = null;
+function togglePhotoDrawer() {
+  const d = document.getElementById('photoDrawer');
+  const open = d.style.display === 'block';
+  d.style.display = open ? 'none' : 'block';
+  document.getElementById('photoBtn').classList.toggle('active', !open);
+}
+function closePhotoDrawer() {
+  document.getElementById('photoDrawer').style.display = 'none';
+  document.getElementById('photoBtn').classList.remove('active');
+}
+function onPhotoFileChange(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (file) loadImageFile(file);
+  ev.target.value = '';
+}
+function loadImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  switchTab('atlas');
+  document.getElementById('photoDrawer').style.display = 'block';
+  document.getElementById('photoBtn').classList.add('active');
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.getElementById('photoCanvas');
+    const scale = Math.min(1, 900 / img.naturalWidth, 540 / img.naturalHeight);
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    photoCtx = canvas.getContext('2d', { willReadFrequently: true });
+    photoCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    document.getElementById('photoDrop').style.display = 'none';
+    document.getElementById('photoGrid').style.display = 'grid';
+    document.getElementById('pickMarker').style.display = 'none';
+    extractDominantColors(canvas, photoCtx);
+  };
+  img.src = url;
+}
+function extractDominantColors(canvas, ctx) {
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const buckets = new Map();
+  const step = Math.max(1, Math.floor((canvas.width * canvas.height) / 6000));
+  for (let i = 0; i < data.length; i += 4 * step) {
+    if (data[i+3] < 128) continue;
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const key = `${r>>4},${g>>4},${b>>4}`;
+    const cur = buckets.get(key) || { count:0, r:0, g:0, b:0 };
+    cur.count++; cur.r += r; cur.g += g; cur.b += b;
+    buckets.set(key, cur);
+  }
+  const sorted = Array.from(buckets.values()).sort((a,b) => b.count - a.count);
+  const picked = [];
+  for (const b of sorted) {
+    const rgb = [Math.round(b.r/b.count), Math.round(b.g/b.count), Math.round(b.b/b.count)];
+    if (picked.every(p => Math.hypot(p[0]-rgb[0], p[1]-rgb[1], p[2]-rgb[2]) > 36)) {
+      picked.push(rgb);
+      if (picked.length >= 6) break;
+    }
+  }
+  document.getElementById('dominantBar').innerHTML = '<span>照片主色（点击一键跨库比色）：</span>' + picked.map(rgb => {
+    const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+    return `<button type="button" class="dom-chip" onclick="applyPickedRgb(${rgb[0]},${rgb[1]},${rgb[2]})"><span class="dom-dot" style="background:${hex}"></span>${hex}</button>`;
+  }).join('');
+}
+function applyPickedRgb(r, g, b) {
+  document.getElementById('searchInput').value = `rgb(${r}, ${g}, ${b})`;
+  renderAtlas();
+}
+
+(function initWorkbench() {
+  if (typeof document === 'undefined') return;
+  const drop = document.getElementById('photoDrop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragover'); if (e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]); });
+
+  const canvas = document.getElementById('photoCanvas');
+  canvas.addEventListener('click', e => {
+    if (!photoCtx) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(canvas.width-1, Math.floor((e.clientX-rect.left)*(canvas.width/rect.width))));
+    const y = Math.max(0, Math.min(canvas.height-1, Math.floor((e.clientY-rect.top)*(canvas.height/rect.height))));
+    const x0 = Math.max(0, x-1), y0 = Math.max(0, y-1);
+    const w = Math.min(canvas.width-x0, 3), h = Math.min(canvas.height-y0, 3);
+    const d = photoCtx.getImageData(x0, y0, w, h).data;
+    let rs=0, gs=0, bs=0, n=0;
+    for (let i=0; i<d.length; i+=4) { rs+=d[i]; gs+=d[i+1]; bs+=d[i+2]; n++; }
+    const [r, g, b] = [Math.round(rs/n), Math.round(gs/n), Math.round(bs/n)];
+    const marker = document.getElementById('pickMarker');
+    marker.style.left = `${e.clientX - rect.left + canvas.offsetLeft}px`;
+    marker.style.top = `${e.clientY - rect.top + canvas.offsetTop}px`;
+    marker.style.background = rgbToHex(r, g, b);
+    marker.style.display = 'block';
+    applyPickedRgb(r, g, b);
+  });
+
+  window.addEventListener('paste', e => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type.startsWith('image/')) { loadImageFile(it.getAsFile()); break; }
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (activeTab === 'generator' && e.code === 'Space' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      regeneratePalette(true);
+    }
+  });
+
+  initPools();
+  updateFavBadge();
+  renderAtlas();
+})();
