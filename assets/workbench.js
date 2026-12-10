@@ -1557,12 +1557,15 @@ let customForgeTokens = null;
 function renderThemeForge() {
   document.getElementById('forgePicker').value = forgeAnchorHex.toLowerCase();
   const nearest = findNearestInPool(hexToRgb(forgeAnchorHex), COLOR_INDEX, new Set());
-  const snapBtn = nearest.hex !== forgeAnchorHex
+  const isExact = nearest.hex === forgeAnchorHex;
+  const snapBtn = !isExact
     ? ` <button type="button" class="act-btn" onclick="snapForgeAnchor('${nearest.hex}')" title="点击吸附到 ${nearest.name} (${nearest.hex})">吸附到「${escHtml(nearest.name)}」</button>`
     : '';
   document.getElementById('forgeAnchorLabel').innerHTML = customForgeTokens
     ? `AI/手动微调主题（基于锚点 ${forgeAnchorHex} · ${escHtml(nearest.name)}）${snapBtn}`
-    : `锚点色 ${forgeAnchorHex}（最接近：${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）${snapBtn}`;
+    : (isExact
+      ? `锚点色 ${forgeAnchorHex}（${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）`
+      : `锚点色 ${forgeAnchorHex}（最接近：${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）${snapBtn}`);
   const resetBtn = document.getElementById('forgeResetBtn');
   if (resetBtn) resetBtn.style.display = customForgeTokens ? 'inline-block' : 'none';
 
@@ -1990,12 +1993,15 @@ function renderTerminal() {
   document.getElementById('termVariant').value = termVariant;
   document.getElementById('termFormat').value = termFormat;
   const nearest = findNearestInPool(hexToRgb(termAnchorHex), COLOR_INDEX, new Set());
-  const termSnapBtn = nearest.hex !== termAnchorHex
+  const isExactTerm = nearest.hex === termAnchorHex;
+  const termSnapBtn = !isExactTerm
     ? ` <button type="button" class="act-btn" onclick="customTermTheme=null;termAnchorHex='${nearest.hex}';renderTerminal();showToast('已吸附至「${escHtml(nearest.name)}」')">吸附到「${escHtml(nearest.name)}」</button>`
     : '';
   document.getElementById('termLabel').innerHTML = customTermTheme
     ? `AI/手动微调终端主题（基于 ${termAnchorHex} · ${escHtml(nearest.name)}）${termSnapBtn}`
-    : `锚点色 ${termAnchorHex}（≈ ${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）${termSnapBtn}`;
+    : (isExactTerm
+      ? `锚点色 ${termAnchorHex}（${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）`
+      : `锚点色 ${termAnchorHex}（最接近：${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）${termSnapBtn}`);
   const rBtn = document.getElementById('termResetBtn');
   if (rBtn) rBtn.style.display = customTermTheme ? 'inline-block' : 'none';
 
