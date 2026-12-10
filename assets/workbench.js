@@ -403,7 +403,7 @@ function saveFavs() {
 
 let activeTab = 'atlas';
 let activePool = 'ALL';
-let atlasView = 'table'; // 'table' | 'grid'
+let atlasView = 'grid'; // 'grid' | 'table'
 let currentRows = [];
 let currentTargetHex = null;
 let visibleLimit = 120;

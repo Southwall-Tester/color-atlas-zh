@@ -49,8 +49,8 @@
         <button type="button" class="ctrl-btn local-only" id="semanticBtn" style="display:none;" onclick="runLocalSemanticSearch()" title="调用本机语义引擎解析抽象意境/电影色调">🧠 意境搜色</button>
         <button type="button" class="ctrl-btn" id="photoBtn" onclick="togglePhotoDrawer()">📷 照片取色</button>
         <select id="subSelect" class="ctrl-select" onchange="renderAtlas()"><option value="">全部分类</option></select>
-        <button type="button" class="ctrl-btn active" id="viewTableBtn" onclick="setAtlasView('table')" title="表格视图">表格</button>
-        <button type="button" class="ctrl-btn" id="viewGridBtn" onclick="setAtlasView('grid')" title="色卡画廊视图">画廊</button>
+        <button type="button" class="ctrl-btn active" id="viewGridBtn" onclick="setAtlasView('grid')" title="色卡画廊视图">画廊</button>
+        <button type="button" class="ctrl-btn" id="viewTableBtn" onclick="setAtlasView('table')" title="表格视图">表格</button>
         <button type="button" class="ctrl-btn" onclick="resetAll()">重置</button>
         <span class="ctrl-stats" id="countStats">显示 2158 色</span>
       </div>
@@ -103,7 +103,7 @@
       </div>
     </div>
 
-    <div class="table-wrap" id="tableWrap">
+    <div class="table-wrap" id="tableWrap" style="display:none;">
       <table id="mainTable">
         <thead>
           <tr>
