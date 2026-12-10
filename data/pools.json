@@ -1,0 +1,98 @@
+[
+  {
+    "id": "chinese",
+    "name": "中国传统色",
+    "en": "Chinese Traditional",
+    "group": "东方传统色",
+    "desc": "源自 world-traditional-colors 的 742 种中国传统色，含拼音、色系、冷暖与 CMYK。",
+    "count": 742
+  },
+  {
+    "id": "felissimo",
+    "name": "芬理希梦 500 色",
+    "en": "FELISSIMO 500",
+    "group": "东方现代诗意色",
+    "desc": "FELISSIMO 第4代 TOKYO SEEDS 500色铅笔完整中日英色卡与诗意长名。",
+    "count": 500
+  },
+  {
+    "id": "nippon",
+    "name": "日本传统色",
+    "en": "Nippon Colors",
+    "group": "东方传统色",
+    "desc": "250 种日本经典和色，含汉字和名与罗马音。",
+    "count": 250
+  },
+  {
+    "id": "sanzo_wada",
+    "name": "和田三造配色总鉴",
+    "en": "Sanzo Wada",
+    "group": "色彩学家与流派",
+    "desc": "日本色彩学家和田三造 1933 年《配色总鉴》159 种经典标准色。",
+    "count": 159
+  },
+  {
+    "id": "macaron",
+    "name": "马卡龙色系",
+    "en": "Macaron Pastel",
+    "group": "流行风格",
+    "desc": "高明度、低至中饱和的法式甜点柔彩色，轻盈甜美、治愈减压。",
+    "count": 16
+  },
+  {
+    "id": "dopamine",
+    "name": "多巴胺色系",
+    "en": "Dopamine Brights",
+    "group": "流行风格",
+    "desc": "高饱和、高明度、强烈情绪张力的欢快撞色，主打视觉愉悦与活力。",
+    "count": 16
+  },
+  {
+    "id": "morandi",
+    "name": "莫兰迪色系",
+    "en": "Morandi Muted",
+    "group": "色彩学家与流派",
+    "desc": "源自意大利画家乔治·莫兰迪（Giorgio Morandi）的静物画美学：所有色相均掺入柔和灰调，克制、宁静、高级。",
+    "count": 16
+  },
+  {
+    "id": "maillard",
+    "name": "美拉德色系",
+    "en": "Maillard Style",
+    "group": "流行风格",
+    "desc": "取名自食物烘焙褐变时的“美拉德反应”，以焦糖、美式、烤栗、琥珀棕为主轴，秋冬温暖复古氛围拉满。",
+    "count": 12
+  },
+  {
+    "id": "cyberpunk",
+    "name": "赛博朋克色系",
+    "en": "Cyberpunk Neon",
+    "group": "流行风格",
+    "desc": "深邃午夜暗底与高饱和霓虹光管的极致反差，灵感来自科幻雨夜都市与电子合成波（Synthwave）。",
+    "count": 10
+  },
+  {
+    "id": "dunhuang",
+    "name": "敦煌壁画色系",
+    "en": "Dunhuang Fresco",
+    "group": "东方美学",
+    "desc": "取自莫高窟壁画经典矿物颜料（青金石、石绿、朱砂、土红、泥金），历经千年氧化后的苍茫瑰丽之美。",
+    "count": 12
+  },
+  {
+    "id": "theorists",
+    "name": "色彩学家经典系",
+    "en": "Color Theorists",
+    "group": "色彩学家与流派",
+    "desc": "汇聚歌德《色彩论》、约翰内斯·伊顿十二色相环、包豪斯/蒙德里安风格派与孟塞尔色彩体系的代表色。",
+    "count": 25
+  },
+  {
+    "id": "pantone_coy",
+    "name": "潘通年度代表色",
+    "en": "Pantone Color of the Year",
+    "group": "现代权威色标",
+    "desc": "精选 Pantone 色彩研究所 2012–2025 历年年度代表色，记录当代视觉文化与设计风潮。",
+    "count": 16
+  }
+]
