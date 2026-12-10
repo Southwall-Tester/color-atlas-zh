@@ -247,6 +247,10 @@ class AtlasHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        super().end_headers()
+
     def _send_json(self, obj, code=200):
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)

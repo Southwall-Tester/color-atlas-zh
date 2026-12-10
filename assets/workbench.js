@@ -380,9 +380,20 @@ function makeContinuousColor(rgb) {
   };
 }
 
-function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
+function getPoolCandidates(poolFilter) {
+  if (poolFilter === 'FREE') return null;
+  if (poolFilter instanceof Set) {
+    const arr = COLOR_INDEX.filter(c => poolFilter.has(c.pool));
+    return arr.length ? arr : COLOR_INDEX;
+  }
+  if (!poolFilter || poolFilter === 'ALL') return COLOR_INDEX;
+  const arr = COLOR_INDEX.filter(c => c.pool === poolFilter);
+  return arr.length ? arr : COLOR_INDEX;
+}
+
+function generateHarmonyPalette(anchorColor, mode, poolFilter, lockedSlots) {
   const targets = getHarmonyTargets(anchorColor, mode);
-  if (poolId === 'FREE') {
+  if (poolFilter === 'FREE') {
     const result = new Array(5);
     for (let i = 0; i < 5; i++) {
       if (lockedSlots && lockedSlots[i]) result[i] = lockedSlots[i];
@@ -392,7 +403,7 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
     return result;
   }
 
-  const poolList = poolId === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === poolId);
+  const poolList = getPoolCandidates(poolFilter);
   const candidates = poolList.length >= 5 ? poolList : COLOR_INDEX;
 
   const used = new Set();
@@ -405,7 +416,8 @@ function generateHarmonyPalette(anchorColor, mode, poolId, lockedSlots) {
   }
   for (let i = 0; i < 5; i++) {
     if (!result[i]) {
-      const picked = (i === 1 && mode !== 'morandi' && mode !== 'monochrome' && !used.has(anchorColor.id) && (poolId === 'ALL' || anchorColor.pool === poolId))
+      const anchorInPool = (poolFilter === 'ALL') || (poolFilter instanceof Set ? poolFilter.has(anchorColor.pool) : anchorColor.pool === poolFilter);
+      const picked = (i === 1 && mode !== 'morandi' && mode !== 'monochrome' && !used.has(anchorColor.id) && anchorInPool)
         ? anchorColor
         : findNearestInPool(targets[i], candidates, used);
       result[i] = picked;
@@ -446,9 +458,12 @@ let genSeedOffset = 0;
 const defaultAnchor = COLOR_INDEX.find(c => c.hex === '#4E8B73') || COLOR_INDEX[0];
 let palAnchor = defaultAnchor;
 let palMode = 'analogous';
-let palPool = 'ALL';
+let genPoolState = { free: false, selected: new Set(POOLS.map(p => p.id)) };
+let wallPoolState = { free: false, selected: new Set(POOLS.map(p => p.id)) };
+function getActiveGenPoolFilter() { return genPoolState.free ? 'FREE' : genPoolState.selected; }
+function getActiveWallPoolFilter() { return wallPoolState.free ? 'FREE' : wallPoolState.selected; }
 let palLocks = [false, false, false, false, false];
-let activePalette = generateHarmonyPalette(palAnchor, palMode, palPool, null);
+let activePalette = generateHarmonyPalette(palAnchor, palMode, getActiveGenPoolFilter(), null);
 let labRotation = 0;
 let gradAngle = 135;
 let gradType = 'linear';
@@ -491,7 +506,7 @@ function sendColorTo(id, targetTab) {
   palAnchor = c;
   palLocks = [false, true, false, false, false];
   const locked = [null, c, null, null, null];
-  activePalette = generateHarmonyPalette(c, palMode, palPool, locked);
+  activePalette = generateHarmonyPalette(c, palMode, getActiveGenPoolFilter(), locked);
   gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
   forgeAnchorHex = c.hex;
   cmfItems = [];
@@ -520,12 +535,79 @@ function initPools() {
   const poolBtns = POOLS.map(p => `<button type="button" class="pool-pill" data-pool="${p.id}" onclick="selectPool('${p.id}')">${escHtml(p.name)} <span class="cnt">${p.count}</span></button>`).join('');
   bar.innerHTML = allBtn + poolBtns;
 
-  const genPoolSel = document.getElementById('genPoolSelect');
-  const poolOpts = '<option value="ALL">全部 13 大色池混搭</option>' + POOLS.map(p => `<option value="${p.id}">仅限：${escHtml(p.name)} (${p.count})</option>`).join('');
-  if (genPoolSel) genPoolSel.innerHTML = '<option value="FREE">自由全色域（连续色彩空间）</option>' + poolOpts;
-  const wallPoolSel = document.getElementById('wallPoolSelect');
-  if (wallPoolSel) wallPoolSel.innerHTML = poolOpts;
+  renderPoolPopover('gen');
+  renderPoolPopover('wall');
   rebuildSubSelect();
+}
+
+function togglePoolPopover(which, ev) {
+  if (ev) ev.stopPropagation();
+  const pop = document.getElementById(which + 'PoolPop');
+  const other = document.getElementById((which === 'gen' ? 'wall' : 'gen') + 'PoolPop');
+  if (other) other.classList.remove('open');
+  if (pop) pop.classList.toggle('open');
+}
+
+function renderPoolPopover(which) {
+  const st = which === 'gen' ? genPoolState : wallPoolState;
+  const btn = document.getElementById(which + 'PoolBtn');
+  const pop = document.getElementById(which + 'PoolPop');
+  if (btn) {
+    if (st.free) btn.textContent = '色池：完全不限制（全色域） ▾';
+    else if (st.selected.size === POOLS.length) btn.textContent = `色池：全部 ${POOLS.length} 池 ▾`;
+    else if (st.selected.size === 0) btn.textContent = '色池：未选（默认全池） ▾';
+    else if (st.selected.size === 1) {
+      const only = POOLS.find(p => st.selected.has(p.id));
+      btn.textContent = `色池：${only ? only.name : '1 池'} ▾`;
+    } else btn.textContent = `色池：已勾 ${st.selected.size} 池 ▾`;
+  }
+  if (!pop) return;
+  pop.innerHTML = `
+    <label class="pool-free-opt">
+      <input type="checkbox" ${st.free ? 'checked' : ''} onchange="setPoolFreeMode('${which}', this.checked)">
+      <span>🌈 完全不限制（自由连续全色域）</span>
+    </label>
+    <div class="pool-pop-head">
+      <span style="font-size:0.78rem;color:var(--muted);">勾选任意个色池（共 ${POOLS.length} 池）</span>
+      <div style="display:flex;gap:5px;">
+        <button type="button" class="act-btn" onclick="selectAllPools('${which}', true)">全选</button>
+        <button type="button" class="act-btn" onclick="selectAllPools('${which}', false)">清空</button>
+      </div>
+    </div>
+    <div class="pool-pop-list" style="opacity:${st.free ? '0.45' : '1'};">
+      ${POOLS.map(p => `
+        <label class="pool-chk">
+          <input type="checkbox" ${st.selected.has(p.id) ? 'checked' : ''} onchange="togglePoolCheck('${which}', '${p.id}', this.checked)">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(p.name)}</span>
+        </label>`).join('')}
+    </div>`;
+}
+
+function setPoolFreeMode(which, isFree) {
+  const st = which === 'gen' ? genPoolState : wallPoolState;
+  st.free = Boolean(isFree);
+  renderPoolPopover(which);
+  if (which === 'gen') regeneratePalette(false);
+  else refreshPaletteWall();
+}
+
+function selectAllPools(which, all) {
+  const st = which === 'gen' ? genPoolState : wallPoolState;
+  st.free = false;
+  st.selected = all ? new Set(POOLS.map(p => p.id)) : new Set();
+  renderPoolPopover(which);
+  if (which === 'gen') regeneratePalette(false);
+  else refreshPaletteWall();
+}
+
+function togglePoolCheck(which, poolId, checked) {
+  const st = which === 'gen' ? genPoolState : wallPoolState;
+  st.free = false;
+  if (checked) st.selected.add(poolId);
+  else st.selected.delete(poolId);
+  renderPoolPopover(which);
+  if (which === 'gen') regeneratePalette(false);
+  else refreshPaletteWall();
 }
 
 function selectPool(poolId) {
@@ -767,7 +849,7 @@ const PAL_ROLES = ['浅底色 · Surface', '主色 · Primary', '辅色 · Secon
 function renderGenerator() {
   document.getElementById('genAnchorPicker').value = palAnchor.hex.toLowerCase();
   document.getElementById('genModeSelect').value = palMode;
-  document.getElementById('genPoolSelect').value = palPool;
+  renderPoolPopover('gen');
 
   const strip = document.getElementById('paletteStrip');
   strip.innerHTML = activePalette.map((c, idx) => {
@@ -793,38 +875,38 @@ function renderGenerator() {
 
 function onGenControlsChange() {
   palMode = document.getElementById('genModeSelect').value;
-  palPool = document.getElementById('genPoolSelect').value;
   regeneratePalette(false);
 }
 function onGenAnchorPick() {
   const hex = document.getElementById('genAnchorPicker').value;
   const rgb = hexToRgb(hex);
-  if (palPool === 'FREE') {
+  const pf = getActiveGenPoolFilter();
+  if (pf === 'FREE') {
     palAnchor = makeContinuousColor(rgb);
   } else {
-    const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
-    palAnchor = findNearestInPool(rgb, poolList.length ? poolList : COLOR_INDEX, new Set());
+    palAnchor = findNearestInPool(rgb, getPoolCandidates(pf), new Set());
   }
   palLocks[1] = false;
   regeneratePalette(false);
 }
 function regeneratePalette(randomAnchor) {
+  const pf = getActiveGenPoolFilter();
   if (randomAnchor && !palLocks[1]) {
-    if (palPool === 'FREE') {
+    if (pf === 'FREE') {
       const rh = Math.random() * 360;
       const rs = 28 + Math.random() * 58;
       const rl = 34 + Math.random() * 34;
       palAnchor = makeContinuousColor(hslToRgb(rh, rs, rl));
     } else {
-      const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
-      const list = poolList.length ? poolList : COLOR_INDEX;
+      const list = getPoolCandidates(pf);
       palAnchor = list[Math.floor(Math.random() * list.length)];
     }
   }
   const lockedSlots = activePalette.map((c, i) => palLocks[i] ? c : null);
-  activePalette = generateHarmonyPalette(palAnchor, palMode, palPool, lockedSlots);
+  activePalette = generateHarmonyPalette(palAnchor, palMode, pf, lockedSlots);
   gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
   forgeAnchorHex = activePalette[1].hex;
+  cmfItems = [];
   renderGenerator();
 }
 function togglePalLock(idx) {
@@ -857,8 +939,9 @@ function editPalSlot(idx, hexVal) {
 }
 
 function rerollSingleSlot(idx) {
+  const pf = getActiveGenPoolFilter();
   const targets = getHarmonyTargets(palAnchor, palMode);
-  if (palPool === 'FREE') {
+  if (pf === 'FREE') {
     const [th, ts, tl] = rgbToHsl(...targets[idx]);
     const jh = th + (Math.random() * 28 - 14);
     const js = Math.max(4, Math.min(96, ts + (Math.random() * 20 - 10)));
@@ -870,7 +953,7 @@ function rerollSingleSlot(idx) {
     renderGenerator();
     return;
   }
-  const poolList = palPool === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === palPool);
+  const poolList = getPoolCandidates(pf);
   const list = poolList.length >= 10 ? poolList : COLOR_INDEX;
   const used = new Set(activePalette.map(c => c.id));
   const tLab = rgbToLab(...targets[idx]);
@@ -1976,18 +2059,19 @@ function renderDailyAndWall() {
 }
 
 function refreshPaletteWall() {
-  const poolId = document.getElementById('wallPoolSelect').value || 'ALL';
+  const pf = getActiveWallPoolFilter();
   const modeSel = document.getElementById('wallModeSelect').value || 'ALL';
   const modes = modeSel === 'ALL' ? ['analogous','complementary','split','triadic','morandi','warmcool'] : [modeSel];
   const modeNames = { analogous:'邻近', complementary:'互补', split:'分裂互补', triadic:'三角', morandi:'莫兰迪', warmcool:'冷暖' };
-  const list = poolId === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === poolId);
-  const src = list.length ? list : COLOR_INDEX;
+  const src = pf === 'FREE' ? COLOR_INDEX : getPoolCandidates(pf);
 
   wallPalettes = [];
   for (let i = 0; i < 12; i++) {
-    const anchor = src[Math.floor(Math.random() * src.length)];
+    const anchor = pf === 'FREE'
+      ? makeContinuousColor(hslToRgb(Math.random() * 360, 28 + Math.random() * 58, 34 + Math.random() * 34))
+      : src[Math.floor(Math.random() * src.length)];
     const mode = modes[i % modes.length];
-    const pal = generateHarmonyPalette(anchor, mode, poolId, null);
+    const pal = generateHarmonyPalette(anchor, mode, pf, null);
     wallPalettes.push({ title: `${anchor.name} · ${modeNames[mode] || mode}`, mode, colors: pal });
   }
   document.getElementById('paletteWall').innerHTML = wallPalettes.map((wp, idx) => `
@@ -2130,7 +2214,7 @@ function renderTerminal() {
       <span>16 ANSI</span>
     </div>
     <div class="term-body" style="background:${t.bg};color:${t.fg};"><span style="color:${t.ansi[6]};font-weight:700;">➜</span> <span style="color:${t.ansi[4]};font-weight:700;">~/color-atlas-zh</span> <span style="color:${t.ansi[5]};">git:(main)</span> <span style="color:${t.fg};">python scripts/color_cli.py ${termAnchorHex}</span>
-<span style="color:${t.ansi[2]};">✓ Matched 1,774 colors across 12 pools (CIEDE2000)</span>
+<span style="color:${t.ansi[2]};">✓ Matched ${COLOR_INDEX.length.toLocaleString()} colors across ${POOLS.length} pools (CIEDE2000)</span>
   <span style="color:${t.ansi[14]};">#1</span>  <span style="color:${t.ansi[11]};">${escHtml(nearest.hex)}</span>  <span style="color:${t.fg};font-weight:700;">${escHtml(nearest.name)}</span>  <span style="color:${t.ansi[8]};">[${escHtml(nearest.pool_name)}]</span>
   <span style="color:${t.ansi[10]};">OK</span>  WCAG Contrast: <span style="color:${t.ansi[12]};">${contrastRatio(t.bg, t.fg).toFixed(2)}:1</span>  Cursor: <span style="background:${t.cursor};color:${bestInk(t.cursor)};padding:0 4px;">${t.cursor}</span>
   <span style="color:${t.ansi[1]};">ERR</span> <span style="color:${t.ansi[9]};">Sample error highlight</span>   <span style="color:${t.ansi[3]};">WARN</span> <span style="color:${t.ansi[13]};">Sample badge</span>
@@ -2405,8 +2489,8 @@ async function runAiRefine(target) {
         activePalette = out.hexes.map((hx, i) => {
           const clean = String(hx).trim().toUpperCase();
           if (!/^#[0-9A-F]{6}$/.test(clean)) return activePalette[i];
-          if (palPool === 'FREE') return makeContinuousColor(hexToRgb(clean));
-          const near = findNearestInPool(hexToRgb(clean), COLOR_INDEX, used);
+          if (getActiveGenPoolFilter() === 'FREE') return makeContinuousColor(hexToRgb(clean));
+          const near = findNearestInPool(hexToRgb(clean), getPoolCandidates(getActiveGenPoolFilter()), used);
           used.add(near.id);
           return near;
         });
@@ -2804,6 +2888,10 @@ function applyPickedRgb(r, g, b) {
     for (const it of items) {
       if (it.type.startsWith('image/')) { loadImageFile(it.getAsFile()); break; }
     }
+  });
+
+  window.addEventListener('click', () => {
+    document.querySelectorAll('.pool-popover.open').forEach(p => p.classList.remove('open'));
   });
 
   window.addEventListener('keydown', e => {

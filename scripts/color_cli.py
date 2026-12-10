@@ -95,10 +95,10 @@ def print_color(c, extra=""):
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="Color Atlas ZH · 12 大色池本地命令行查色工具")
+    ap = argparse.ArgumentParser(description="Color Atlas ZH · 13 大色池本地命令行查色工具")
     ap.add_argument("query", nargs="?", help="HEX (#4E8B73)、RGB (78,139,115) 或关键词 (月白)")
-    ap.add_argument("--pool", help="限定色池 ID（如 chinese / felissimo / nippon / dunhuang / morandi）")
-    ap.add_argument("--pools", action="store_true", help="列出全部 12 个色池")
+    ap.add_argument("--pool", help="限定色池 ID（如 chinese / palace_384 / felissimo / nippon / dunhuang / morandi）")
+    ap.add_argument("--pools", action="store_true", help="列出全部 13 个色池")
     ap.add_argument("--daily", action="store_true", help="查看今日推荐色")
     ap.add_argument("-n", "--limit", type=int, default=10, help="最多显示条数（默认 10）")
     args = ap.parse_args()

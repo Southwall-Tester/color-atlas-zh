@@ -29,10 +29,10 @@ git clone https://github.com/Southwall-Tester/color-atlas-zh.git
 cd color-atlas-zh
 ```
 
-1. **离线打开完整网页工作台**：直接双击 `index.html` 即可（全部 12 大色池已打包在 `assets/atlas-data.js`，无需起本地服务器、无跨域限制）。
+1. **离线打开完整网页工作台**：直接双击 `index.html` 即可（全部 13 大色池已打包在 `assets/atlas-data.js`，无需起本地服务器、无跨域限制）。
 2. **终端命令行查色工具**（零第三方依赖，仅需 Python 3，支持真彩色块输出）：
    ```bash
-   python scripts/color_cli.py "#4E8B73" -n 8        # 跨 12 大色池按 CIEDE2000 查最相近色
+   python scripts/color_cli.py "#4E8B73" -n 8        # 跨 13 大色池按 CIEDE2000 查最相近色
    python scripts/color_cli.py "月白"                # 按中文名 / 拼音 / 英文 / 释义检索
    python scripts/color_cli.py --pool dunhuang       # 查看指定色池
    python scripts/color_cli.py --daily               # 查看今日一色
@@ -75,8 +75,8 @@ cd color-atlas-zh
 
 ## 结构化数据文件（`data/`）
 
-- [`data/all_colors.json`](data/all_colors.json)：全部 1774 种标准色统一结构 JSON
-- [`data/pools.json`](data/pools.json)：12 大色池元信息
+- [`data/all_colors.json`](data/all_colors.json)：全部 2158 种标准色统一结构 JSON
+- [`data/pools.json`](data/pools.json)：13 大色池元信息
 - [`data/inspiration_bank.json`](data/inspiration_bank.json)：315 组芬理希梦风成对灵感色名库
 
 ---

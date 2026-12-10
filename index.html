@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Color Atlas ZH · 13 大色池中文色彩工作台</title>
-<link rel="stylesheet" href="assets/workbench.css?v=20261210c">
+<link rel="stylesheet" href="assets/workbench.css?v=20261210d">
 </head>
 <body>
 <header class="topbar">
@@ -163,7 +163,10 @@
           <option value="warmcool">冷暖对比（视觉焦点）</option>
           <option value="monochrome">同类明暗（极简层次）</option>
         </select>
-        <select id="genPoolSelect" class="ctrl-select" onchange="onGenControlsChange()"></select>
+        <div class="pool-picker-wrap">
+          <button type="button" class="ctrl-btn" id="genPoolBtn" onclick="togglePoolPopover('gen', event)">色池范围：全部 13 池 ▾</button>
+          <div class="pool-popover" id="genPoolPop" onclick="event.stopPropagation()"></div>
+        </div>
         <button type="button" class="ctrl-btn primary" onclick="regeneratePalette(true)">🎲 随机换一组（Space）</button>
         <button type="button" class="ctrl-btn" onclick="exportPalettePNG()">🖼️ 导出色板 PNG</button>
         <button type="button" class="ctrl-btn" onclick="copySharePaletteURL()">🔗 分享链接</button>
@@ -338,7 +341,10 @@
         <p>每天按日期推荐一抹东方/经典色彩，并按色池与和谐算法批量生成可一键收藏、试色或导出高清 PNG 的灵感色板。</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <select id="wallPoolSelect" class="ctrl-select" onchange="refreshPaletteWall()"></select>
+        <div class="pool-picker-wrap">
+          <button type="button" class="ctrl-btn" id="wallPoolBtn" onclick="togglePoolPopover('wall', event)">色池范围：全部 13 池 ▾</button>
+          <div class="pool-popover" id="wallPoolPop" onclick="event.stopPropagation()"></div>
+        </div>
         <select id="wallModeSelect" class="ctrl-select" onchange="refreshPaletteWall()">
           <option value="ALL">全部和谐关系</option>
           <option value="analogous">邻近色</option>
@@ -474,7 +480,7 @@
 </div>
 
 <div id="toast"></div>
-<script src="assets/atlas-data.js?v=20261210c"></script>
-<script src="assets/workbench.js?v=20261210c"></script>
+<script src="assets/atlas-data.js?v=20261210d"></script>
+<script src="assets/workbench.js?v=20261210d"></script>
 </body>
 </html>
