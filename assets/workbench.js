@@ -1,6 +1,10 @@
 // Color Atlas ZH · 6-Module Multi-Pool Workbench Engine (100% Static Client-Side)
 const POOLS = window.ATLAS_POOLS || [];
 const ALL_COLORS = window.ATLAS_COLORS || [];
+const NAMING_BANK = (window.ATLAS_INSPIRATION || []).map(item => {
+  const rgb = hexToRgb(item.hex);
+  return { ...item, rgb, lab: rgbToLab(rgb[0], rgb[1], rgb[2]) };
+});
 
 // ======================== Color Math ========================
 function hexToRgb(hex) {
@@ -2638,6 +2642,40 @@ function describeColorForPrompt(r, g, b) {
 // ======================== Tab 3.2: Dedicated Color Naming Studio ========================
 let namingHex = '#4E8B73';
 let lastNamingItems = [];
+let offlineNamingPage = 0;
+
+function showOfflineNamingBatch(nextPage) {
+  if (!NAMING_BANK.length) return;
+  if (nextPage) offlineNamingPage = (offlineNamingPage + 1) % 4;
+  else offlineNamingPage = 0;
+  const rgb = hexToRgb(namingHex);
+  const tLab = rgbToLab(...rgb);
+  const ranked = NAMING_BANK
+    .map(it => {
+      const de = ciede2000(tLab, it.lab);
+      const sim = Math.max(0, Math.min(100, 100 * Math.exp(-de / 32)));
+      return { ...it, de, sim };
+    })
+    .sort((a, b) => a.de - b.de);
+  const batch = ranked.slice(offlineNamingPage * 6, offlineNamingPage * 6 + 6);
+  lastNamingItems = batch;
+  document.getElementById('namingResultsTitle').textContent = `📚 离线 315 词库匹配（第 ${offlineNamingPage + 1}/4 批 · 点右侧 AI 按钮可现场原创）`;
+  document.getElementById('namingResultsGrid').innerHTML = batch.map((it, idx) => {
+    const copyVal = `${it.short}｜${it.long}（${namingHex}）`;
+    return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制：${escHtml(it.short)}')">
+      <div class="gen-dot" style="background:${it.hex}" title="词库锚点色 ${it.hex}"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="gen-short">
+          <span>${escHtml(it.short)}</span>
+          <span class="gen-tag">${escHtml(it.tag || '灵感')}</span>
+          <span style="font-size:0.72rem;color:var(--muted);font-weight:500;">${it.sim.toFixed(0)}%</span>
+          <button type="button" class="act-btn" style="margin-left:auto;" onclick="event.stopPropagation();previewCustomNamedCard(${idx})">🖼️ 色卡</button>
+        </div>
+        <div class="gen-long">${escHtml(it.long)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
 
 function renderNamingStudio() {
   const rgb = hexToRgb(namingHex);
@@ -2657,6 +2695,7 @@ function renderNamingStudio() {
     '同色域芬理希梦真实参考：' + felRefs.map(({ c }) =>
       `<span class="dom-chip" style="margin-left:4px;cursor:default;"><span class="dom-dot" style="background:${c.hex}"></span>${escHtml(c.name)} · ${escHtml(c.desc)}</span>`
     ).join('');
+  showOfflineNamingBatch(false);
 }
 
 function onNamingColorPick(hexVal) {
