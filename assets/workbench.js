@@ -560,6 +560,11 @@ function syncGenUI() {
 function toggleGenDrawer() { if (!lastTargetRgb) return; genOpen = !genOpen; syncGenUI(); }
 function refreshGenNames() { if (!lastTargetRgb) return; genSeedOffset++; syncGenUI(); }
 
+function shortQuote(c) {
+  const txt = c.poem || c.desc || '';
+  return txt.split('——')[0].trim();
+}
+
 function renderRowsSlice() {
   const slice = currentRows.slice(0, visibleLimit);
   const isMatch = Boolean(currentTargetHex);
@@ -587,7 +592,7 @@ function renderRowsSlice() {
           </td>
           <td style="font-weight:600;">${escHtml(c.name)}</td>
           <td style="color:var(--subtext);font-size:0.81rem;">${escHtml(c.alt)}</td>
-          <td style="font-size:0.83rem;">${escHtml(c.poem || c.desc)}</td>
+          <td style="font-size:0.83rem;" title="${escHtml(c.poem || c.desc)}">${escHtml(shortQuote(c))}</td>
           <td class="col-actions">
             <button class="act-btn" onclick="sendColorTo('${c.id}','generator')" title="以此色生成5色配色">配色</button>
             <button class="act-btn" onclick="sendColorTo('${c.id}','lab')" title="放进网页/PPT/海报试色">试色</button>
@@ -615,7 +620,7 @@ function renderRowsSlice() {
               <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span>
             </div>
             <div class="color-card-alt">${escHtml(c.alt || c.sub)}</div>
-            <div class="color-card-desc">${escHtml(c.poem || c.desc)}</div>
+            <div class="color-card-desc" title="${escHtml(c.poem || c.desc)}">${escHtml(shortQuote(c))}</div>
             <div class="color-card-actions" onclick="event.stopPropagation()">
               <button class="act-btn" onclick="sendColorTo('${c.id}','generator')">🧩 配色</button>
               <button class="act-btn" onclick="sendColorTo('${c.id}','lab')">🖼️ 试色</button>
