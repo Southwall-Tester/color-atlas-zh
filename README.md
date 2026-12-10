@@ -40,7 +40,7 @@
 
 ### 让 AI Agent 帮你一键部署与配置
 
-如果你在用 **Claude Code / Codex / Antigravity / Cursor** 等带终端能力的 AI Agent，直接把下面这段提示词复制发给它即可，不用自己敲命令：
+如果你在用 **DSH（DeepSeek Harness）/ WorkBuddy / Trae / 通义灵码 / Claude Code / Codex / Antigravity / Cursor** 等具备本地终端或文件操作能力的 AI Agent，直接把下面这段提示词复制发给它即可，不用自己敲命令：
 
 ```text
 请帮我在本地部署并启动 Color Atlas ZH：https://github.com/Southwall-Tester/color-atlas-zh
@@ -93,7 +93,7 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 <details>
 <summary><b>作为 AI Agent Skill 使用</b></summary>
 
-仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接复制到 Claude Code / Antigravity / Codex 技能目录中，让 Agent 离线调用全库 2,158 种标准色与 315 条起名参考词库。
+仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接导入或复制到 DSH / WorkBuddy / Claude Code / Antigravity / Codex 等支持 Skill 的 Agent 中，让它离线调用全库 2,158 种标准色与 315 条起名参考词库。
 
 </details>
 
