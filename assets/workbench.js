@@ -609,14 +609,14 @@ function renderRowsSlice() {
             <span class="color-card-hex">${c.hex}</span>
             ${isMatch ? `<span class="color-card-sim">${c.sim.toFixed(1)}%</span>` : ''}
           </div>
-          <div class="color-card-body">
+          <div class="color-card-body" onclick="previewColorCard('${c.id}')" title="点击预览高清色卡">
             <div class="color-card-name">
               <span>${escHtml(c.name)}</span>
               <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span>
             </div>
             <div class="color-card-alt">${escHtml(c.alt || c.sub)}</div>
             <div class="color-card-desc">${escHtml(c.desc)}</div>
-            <div class="color-card-actions">
+            <div class="color-card-actions" onclick="event.stopPropagation()">
               <button class="act-btn" onclick="sendColorTo('${c.id}','generator')">🧩 配色</button>
               <button class="act-btn" onclick="sendColorTo('${c.id}','lab')">🖼️ 试色</button>
               <button class="act-btn" onclick="exportColorCardPNG('${c.id}')">📥 存图</button>
@@ -1127,9 +1127,7 @@ function downloadCanvasPNG(canvas, filename) {
   link.click();
 }
 
-function exportColorCardPNG(id) {
-  const c = COLOR_BY_ID.get(id);
-  if (!c) return;
+function renderColorCardCanvas(c) {
   const W = 1080, H = 1440;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -1188,7 +1186,32 @@ function exportColorCardPNG(id) {
   ctx.fillStyle = '#9CA3AF';
   ctx.font = '600 24px "Segoe UI",sans-serif';
   ctx.fillText('Color Atlas ZH', W - pad, H - 64);
+  return canvas;
+}
 
+function previewColorCard(id) {
+  const c = COLOR_BY_ID.get(id);
+  if (!c) return;
+  const canvas = renderColorCardCanvas(c);
+  document.getElementById('cardModalImg').src = canvas.toDataURL('image/png');
+  document.getElementById('cardModalTitle').textContent = `${c.name} · ${c.hex}`;
+  document.getElementById('cardModalCopyBtn').onclick = () => copyHex(c.hex);
+  document.getElementById('cardModalDlBtn').onclick = () => {
+    downloadCanvasPNG(canvas, `${c.name}_${c.hex.slice(1)}.png`);
+    showToast(`已导出高清色卡：${c.name}_${c.hex.slice(1)}.png`);
+  };
+  document.getElementById('cardModal').classList.add('open');
+}
+
+function closeCardPreview() {
+  const m = document.getElementById('cardModal');
+  if (m) m.classList.remove('open');
+}
+
+function exportColorCardPNG(id) {
+  const c = COLOR_BY_ID.get(id);
+  if (!c) return;
+  const canvas = renderColorCardCanvas(c);
   downloadCanvasPNG(canvas, `${c.name}_${c.hex.slice(1)}.png`);
   showToast(`已导出高清色卡：${c.name}_${c.hex.slice(1)}.png`);
 }
@@ -1642,6 +1665,7 @@ function applyPickedRgb(r, g, b) {
   });
 
   window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeCardPreview();
     if (activeTab === 'generator' && e.code === 'Space' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
       e.preventDefault();
       regeneratePalette(true);

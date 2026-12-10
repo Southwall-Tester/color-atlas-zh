@@ -349,6 +349,20 @@
   </section>
 </main>
 
+<div class="card-modal" id="cardModal" onclick="closeCardPreview(event)">
+  <div class="card-modal-box" onclick="event.stopPropagation()">
+    <img id="cardModalImg" class="card-modal-img" alt="高清色卡预览">
+    <div class="card-modal-bar">
+      <strong id="cardModalTitle" style="font-size:0.88rem;"></strong>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="mini-btn" id="cardModalCopyBtn">复制 HEX</button>
+        <button type="button" class="mini-btn active" id="cardModalDlBtn">📥 下载高清 PNG</button>
+        <button type="button" class="mini-btn" onclick="closeCardPreview()">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 <script src="assets/atlas-data.js"></script>
 <script src="assets/workbench.js"></script>
