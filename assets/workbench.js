@@ -960,8 +960,8 @@ function renderStyleLab() {
         <h3 style="margin:6px 0 12px;font-size:1.25rem;">${escHtml(p[1].name)}与${escHtml(p[2].name)}的视觉秩序</h3>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
           <div style="background:${primary};color:${priInk};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">94.2%</div><div style="font-size:0.72rem;opacity:0.85;">视觉辨识度</div></div>
-          <div style="background:${secondary};color:${bestInk(secondary)};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">12 池</div><div style="font-size:0.72rem;opacity:0.85;">跨文化色库</div></div>
-          <div style="background:${accent};color:${accInk};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">1,774</div><div style="font-size:0.72rem;opacity:0.85;">标准命名色</div></div>
+          <div style="background:${secondary};color:${bestInk(secondary)};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">${POOLS.length} 池</div><div style="font-size:0.72rem;opacity:0.85;">跨文化色库</div></div>
+          <div style="background:${accent};color:${accInk};padding:12px;border-radius:8px;"><div style="font-size:1.2rem;font-weight:800;">${COLOR_INDEX.length.toLocaleString()}</div><div style="font-size:0.72rem;opacity:0.85;">标准命名色</div></div>
         </div>
       </div>
     </div>`;
