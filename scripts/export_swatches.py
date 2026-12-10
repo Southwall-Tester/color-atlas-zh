@@ -115,12 +115,21 @@ def render_card_png_bytes(c):
     draw.text((pad + 36, pad + 34), f"{c.get('pool_name', '')} · {c.get('sub', '')}", fill=ink, font=f_badge)
     draw.text((pad, pad + swH + 46), str(c.get("name", "")), fill=(17, 24, 39), font=f_name)
     draw.text((pad, pad + swH + 136), str(c.get("alt", ""))[:44], fill=(107, 114, 128), font=f_sub)
-    quote = str(c.get("poem") or c.get("desc") or "")
-    draw.text((pad, pad + swH + 190), quote[:30], fill=(31, 41, 55), font=f_sub)
-    if len(quote) > 30:
-        draw.text((pad, pad + swH + 230), quote[30:60], fill=(31, 41, 55), font=f_sub)
-    if c.get("poem") and c.get("desc"):
-        draw.text((pad, pad + swH + 276), str(c["desc"])[:44], fill=(156, 163, 175), font=_load_font(22))
+    raw_q = str(c.get("poem") or c.get("desc") or "")
+    parts = raw_q.split("——", 1)
+    body_txt = parts[0].strip()
+    cite_txt = ("—— " + parts[1].strip()) if len(parts) > 1 else ""
+    y = pad + swH + 188
+    draw.text((pad, y), body_txt[:30], fill=(31, 41, 55), font=f_sub)
+    y += 40
+    if len(body_txt) > 30:
+        draw.text((pad, y), body_txt[30:60], fill=(31, 41, 55), font=f_sub)
+        y += 40
+    if cite_txt:
+        draw.text((pad, y + 4), cite_txt[:40], fill=(107, 114, 128), font=_load_font(24))
+        y += 38
+    if c.get("poem") and c.get("desc") and c["desc"] != c["poem"]:
+        draw.text((pad, y + 4), str(c["desc"])[:44], fill=(156, 163, 175), font=_load_font(22))
 
     draw.line([pad, H - 156, W - pad, H - 156], fill=(229, 231, 235), width=2)
     draw.text((pad, H - 124), c["hex"].upper(), fill=(17, 24, 39), font=f_hex)

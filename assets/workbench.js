@@ -1158,16 +1158,42 @@ function renderColorCardCanvas(c) {
   ctx.font = '500 30px "Segoe UI","PingFang SC",sans-serif';
   ctx.fillText((c.alt || '').slice(0, 42), pad, pad + swH + 162);
 
-  // Poem or Poetic Description
-  const quote = c.poem || c.desc || '';
+  // Poem or Poetic Description (cleanly split quote body & attribution, never duplicate)
+  const rawQuote = c.poem || c.desc || '';
+  const parts = rawQuote.split('——');
+  const bodyText = parts[0].trim();
+  const citeText = parts.length > 1 ? ('—— ' + parts.slice(1).join('——').trim()) : '';
+
   ctx.fillStyle = '#1F2937';
   ctx.font = '500 30px "Songti SC","SimSun","PingFang SC","Microsoft YaHei",serif';
-  ctx.fillText(quote.slice(0, 28), pad, pad + swH + 225);
-  if (quote.length > 28) ctx.fillText(quote.slice(28, 56), pad, pad + swH + 268);
-  if (c.poem && c.desc) {
+  // Wrap bodyText cleanly by canvas width
+  const maxW = W - pad * 2;
+  const lines = [];
+  let cur = '';
+  for (const ch of Array.from(bodyText)) {
+    if (ctx.measureText(cur + ch).width > maxW && cur) {
+      lines.push(cur);
+      cur = ch;
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur) lines.push(cur);
+  let y = pad + swH + 220;
+  for (const ln of lines.slice(0, 2)) {
+    ctx.fillText(ln, pad, y);
+    y += 44;
+  }
+  if (citeText) {
+    ctx.fillStyle = '#6B7280';
+    ctx.font = '400 24px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(citeText.slice(0, 40), pad, y + 6);
+    y += 40;
+  }
+  if (c.poem && c.desc && c.desc !== c.poem) {
     ctx.fillStyle = '#9CA3AF';
     ctx.font = '400 22px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillText(c.desc.slice(0, 44), pad, pad + swH + 312);
+    ctx.fillText(c.desc.slice(0, 44), pad, y + 4);
   }
 
   // Divider
