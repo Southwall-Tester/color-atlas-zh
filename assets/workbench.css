@@ -442,6 +442,24 @@ table.match-mode .match-only { display: table-cell; }
   font-family: Consolas, monospace; font-size: 0.7rem; border: 1px solid rgba(0,0,0,0.12);
 }
 
+/* Naming Studio View */
+.naming-hero {
+  display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: stretch;
+}
+.naming-swatch {
+  position: relative; min-height: 148px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(0,0,0,0.1); display: flex; flex-direction: column;
+  justify-content: space-between; padding: 14px;
+}
+.naming-swatch-hex {
+  font-family: Consolas, Monaco, monospace; font-weight: 700; font-size: 1rem;
+}
+.naming-swatch-feel {
+  font-size: 0.78rem; opacity: 0.88; line-height: 1.35;
+}
+.naming-controls { display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 720px) { .naming-hero { grid-template-columns: 1fr; } }
+
 /* CMF Design View */
 .cmf-ratio-bar {
   display: flex; height: 28px; border-radius: 9px; overflow: hidden;

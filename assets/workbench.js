@@ -1,7 +1,6 @@
 // Color Atlas ZH · 6-Module Multi-Pool Workbench Engine (100% Static Client-Side)
 const POOLS = window.ATLAS_POOLS || [];
 const ALL_COLORS = window.ATLAS_COLORS || [];
-const INSPIRATION_BANK = window.ATLAS_INSPIRATION || [];
 
 // ======================== Color Math ========================
 function hexToRgb(hex) {
@@ -128,10 +127,7 @@ const COLOR_INDEX = ALL_COLORS.map(c => {
   return { ...c, rgb, hsl, lab, searchBlob };
 });
 const COLOR_BY_ID = new Map(COLOR_INDEX.map(c => [c.id, c]));
-const INSPIRATION_INDEX = INSPIRATION_BANK.map(item => {
-  const rgb = hexToRgb(item.hex);
-  return { ...item, rgb, lab: rgbToLab(rgb[0], rgb[1], rgb[2]) };
-});
+const FELISSIMO_INDEX = COLOR_INDEX.filter(c => c.pool === 'felissimo');
 
 function escHtml(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -272,21 +268,7 @@ function fuzzyMatchCorpus(raw) {
     const s = Math.max(fuzzyScore(q, (c.name||'').toLowerCase())*1.25, fuzzyScore(q, (c.desc||'').toLowerCase()), fuzzyScore(q, (c.alt||'').toLowerCase()));
     if (s > (best ? best.score : 48)) best = { score: s, rgb: c.rgb, hex: c.hex, name: c.name, src: c.pool_name };
   }
-  for (const it of INSPIRATION_INDEX) {
-    const s = Math.max(fuzzyScore(q, (it.short||'').toLowerCase())*1.25, fuzzyScore(q, (it.long||'').toLowerCase()));
-    if (s > (best ? best.score : 48)) best = { score: s, rgb: it.rgb, hex: it.hex, name: it.short, src: '灵感库' };
-  }
   return best;
-}
-function getMatchedInspirations(r, g, b, pageOffset) {
-  const targetLab = rgbToLab(r, g, b);
-  const ranked = INSPIRATION_INDEX.map(it => {
-    const de = ciede2000(targetLab, it.lab);
-    const sim = Math.max(0, Math.min(100, 100 * Math.exp(-de / 32)));
-    return { ...it, de, sim };
-  }).sort((a, b) => a.de - b.de);
-  const page = (pageOffset || 0) % 4;
-  return ranked.slice(page * 6, page * 6 + 6);
 }
 
 // ======================== Harmony Generator Core ========================
@@ -493,6 +475,7 @@ function switchTab(tab) {
   if (tab === 'palettes') renderDailyAndWall();
   else if (tab === 'generator') renderGenerator();
   else if (tab === 'lab') renderStyleLab();
+  else if (tab === 'naming') renderNamingStudio();
   else if (tab === 'cmf') { if (!cmfItems.length) initCmfFromPalette(); renderCmf(); }
   else if (tab === 'gradients') renderGradients();
   else if (tab === 'forge') renderThemeForge();
@@ -647,32 +630,11 @@ function setAtlasView(mode) {
   renderRowsSlice();
 }
 
-function syncGenUI() {
-  const drawer = document.getElementById('genDrawer');
-  const btn = document.getElementById('genToggleBtn');
-  btn.classList.toggle('active', genOpen);
-  btn.textContent = genOpen ? '收起灵感起名' : '✨ 灵感起名';
-  if (!genOpen || !lastTargetRgb) { drawer.style.display = 'none'; return; }
-  const [r, g, b] = lastTargetRgb;
-  const items = getMatchedInspirations(r, g, b, genSeedOffset);
-  document.getElementById('genTitle').textContent = lastTopSim < 85
-    ? `✨ 当前色池无极近色（最高 ${lastTopSim.toFixed(1)}%）· 芬理希梦风灵感候选`
-    : '✨ 芬理希梦风 · 灵感候选色名';
-  document.getElementById('genSub').textContent = ' · 点击卡片一键复制';
-  document.getElementById('genCards').innerHTML = items.map(it => {
-    const copyVal = `${it.short}｜${it.long}（${it.hex}）`;
-    return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制灵感色名：${escHtml(it.short)}')">
-      <div class="gen-dot" style="background:${it.hex}"></div>
-      <div>
-        <div class="gen-short">${escHtml(it.short)} <span class="gen-tag">${escHtml(it.tag)}</span> <span style="font-size:0.72rem;color:var(--muted);font-weight:500;">${it.sim.toFixed(0)}%</span></div>
-        <div class="gen-long">${escHtml(it.long)}</div>
-      </div>
-    </div>`;
-  }).join('');
-  drawer.style.display = 'block';
+function sendTargetToNaming() {
+  if (!lastTargetRgb) return;
+  namingHex = rgbToHex(...lastTargetRgb);
+  switchTab('naming');
 }
-function toggleGenDrawer() { if (!lastTargetRgb) return; genOpen = !genOpen; syncGenUI(); }
-function refreshGenNames() { if (!lastTargetRgb) return; genSeedOffset++; syncGenUI(); }
 
 function shortQuote(c) {
   const txt = c.poem || c.desc || '';
@@ -806,15 +768,8 @@ function renderAtlas() {
     document.getElementById('targetChip').innerHTML = `<span class="target-dot" style="background:${targetHex}"></span>${prefix}RGB(${ri}, ${gi}, ${bi}) · ${targetHex}`;
     document.getElementById('countStats').textContent = `相似度排序：${currentRows.length} 色`;
 
-    const newKey = `${ri},${gi},${bi}`;
     lastTargetRgb = [ri, gi, bi];
     lastTopSim = currentRows.length ? currentRows[0].sim : 0;
-    if (newKey !== lastTargetKey) {
-      lastTargetKey = newKey;
-      genSeedOffset = 0;
-      genOpen = lastTopSim < 85;
-    }
-    syncGenUI();
   } else {
     currentTargetHex = null;
     currentRows = literalFiltered;
@@ -823,8 +778,6 @@ function renderAtlas() {
     strip.style.display = 'none';
     lastTargetRgb = null;
     lastTargetKey = '';
-    genOpen = false;
-    document.getElementById('genDrawer').style.display = 'none';
     document.getElementById('countStats').textContent = `显示 ${currentRows.length} / ${COLOR_INDEX.length} 色`;
   }
   renderRowsSlice();
@@ -2682,68 +2635,144 @@ function describeColorForPrompt(r, g, b) {
   return `HEX ${rgbToHex(r, g, b)}，RGB(${r},${g},${b})，HSL(${h.toFixed(0)}°, ${s.toFixed(0)}%, ${l.toFixed(0)}%)，视觉特征：${litDesc}、${satDesc}的${hueDesc}`;
 }
 
-async function runSmartAiNaming() {
-  if (!lastTargetRgb) return;
-  const styleSel = document.getElementById('aiNameStyle');
-  const styleKey = styleSel ? styleSel.value : 'felissimo';
-  if (localApiReady && !(aiCfg.baseUrl && aiCfg.model)) { return runLocalAiNaming(styleKey); }
+// ======================== Tab 3.2: Dedicated Color Naming Studio ========================
+let namingHex = '#4E8B73';
+let lastNamingItems = [];
 
-  const [r, g, b] = lastTargetRgb;
-  const hx = rgbToHex(r, g, b);
-  const colorDesc = describeColorForPrompt(r, g, b);
-  const nearest = findNearestInPool([r, g, b], COLOR_INDEX, new Set());
-  const btn = document.getElementById('aiNameBtn');
-  if (btn) { btn.disabled = true; btn.textContent = '起名中…'; }
-  showToast('AI 正在现场原创色名…');
+function renderNamingStudio() {
+  const rgb = hexToRgb(namingHex);
+  const ink = bestInk(namingHex);
+  const sw = document.getElementById('namingSwatch');
+  if (sw) { sw.style.background = namingHex; sw.style.color = ink; }
+  document.getElementById('namingPicker').value = namingHex.toLowerCase();
+  document.getElementById('namingHexInput').value = namingHex;
+  document.getElementById('namingSwatchHex').textContent = `${namingHex} · RGB(${rgb.join(', ')})`;
+  const [h, s, l] = rgbToHsl(...rgb);
+  document.getElementById('namingSwatchFeel').textContent = `${rgbToOklch(...rgb)} · HSL(${h.toFixed(0)}°, ${s.toFixed(0)}%, ${l.toFixed(0)}%)`;
+
+  // Show top-3 closest real FELISSIMO 500 colors as live style references
+  const tLab = rgbToLab(...rgb);
+  const felRefs = FELISSIMO_INDEX.map(c => ({ c, de: ciede2000(tLab, c.lab) })).sort((a, b) => a.de - b.de).slice(0, 3);
+  document.getElementById('namingRefBar').innerHTML =
+    '同色域芬理希梦真实参考：' + felRefs.map(({ c }) =>
+      `<span class="dom-chip" style="margin-left:4px;cursor:default;"><span class="dom-dot" style="background:${c.hex}"></span>${escHtml(c.name)} · ${escHtml(c.desc)}</span>`
+    ).join('');
+}
+
+function onNamingColorPick(hexVal) {
+  namingHex = hexVal.toUpperCase();
+  renderNamingStudio();
+}
+function onNamingHexInput(val) {
+  const rgb = parseColorInput(val);
+  if (rgb) {
+    namingHex = rgbToHex(...rgb);
+    renderNamingStudio();
+  }
+}
+function randomNamingColor() {
+  const h = Math.random() * 360, s = 22 + Math.random() * 68, l = 24 + Math.random() * 62;
+  namingHex = rgbToHex(...hslToRgb(h, s, l));
+  renderNamingStudio();
+}
+
+function previewCustomNamedCard(idx) {
+  const it = lastNamingItems[idx];
+  if (!it) return;
+  const rgb = hexToRgb(namingHex);
+  const fakeColor = {
+    name: it.short,
+    alt: it.tag || '原创命名',
+    desc: it.long,
+    poem: '',
+    hex: namingHex,
+    rgb,
+    pool: 'custom',
+    pool_name: '颜色起名工坊',
+    sub: it.tag || ''
+  };
+  const canvas = renderColorCardCanvas(fakeColor);
+  document.getElementById('cardModalImg').src = canvas.toDataURL('image/png');
+  document.getElementById('cardModalTitle').textContent = `${it.short} · ${namingHex}`;
+  document.getElementById('cardModalCopyBtn').textContent = '复制 HEX';
+  document.getElementById('cardModalCopyBtn').onclick = () => copyHex(namingHex);
+  document.getElementById('cardModalDlBtn').onclick = () => {
+    downloadCanvasPNG(canvas, `${it.short}_${namingHex.slice(1)}.png`);
+    showToast(`已导出原创色卡：${it.short}_${namingHex.slice(1)}.png`);
+  };
+  document.getElementById('cardModal').classList.add('open');
+}
+
+async function runStudioAiNaming() {
+  const rgb = hexToRgb(namingHex);
+  const styleSel = document.getElementById('namingStyleSelect');
+  const styleKey = styleSel ? styleSel.value : 'felissimo';
+  const userCtx = (document.getElementById('namingContextInput').value || '').trim();
+  const btn = document.getElementById('namingRunBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'AI 构思中…'; }
+
+  const colorDesc = describeColorForPrompt(...rgb);
+  const tLab = rgbToLab(...rgb);
+  const felExamples = FELISSIMO_INDEX
+    .map(c => ({ c, de: ciede2000(tLab, c.lab) }))
+    .sort((a, b) => a.de - b.de)
+    .slice(0, 4)
+    .map(({ c }) => `- ${c.name}｜${c.desc} (${c.hex})`)
+    .join('\n');
 
   const stylePrompts = {
-    felissimo: `风格：芬理希梦 500 色铅笔（TOKYO SEEDS）中文精翻风。
+    felissimo: `你是顶级中文色彩文案总监，精通日本 FELISSIMO（芬理希梦）500 色铅笔 TOKYO SEEDS 的起名美学。
+核心心法：
+1. 每组输出 short（2–4字凝练简名）、long（带生活微景、感官通感、童话拟人或轻幽默的中文长名，统一以“色”结尾）、tag（2–4字标签，如 生活微景 / 午后切片 / 感官通感 / 童话拟人 / 轻情绪 / 物象诗意）。
+2. 6 组长名必须长短错落：2 条精炼短句（5–9字）、2 条中句（10–13字）、2 条画面长句（14–18字）。
+3. 严禁空洞陈词滥调（禁用“治愈、温柔、高级感、浪漫、时光、岁月、梦想、星辰大海”等泛滥词），必须落到具体可触的日常物象、食物、天气、器物、声音或俏皮台词。
+4. short 与 long 必须 100% 指向同一意象，且绝对忠实于该颜色的真实明度与饱和度（例如浅淡色不能写浓烈意象，灰暗色不能写刺眼荧光）。
+同色域芬理希梦官方真实例子（学习神韵与节奏，绝不照抄原词）：
+${felExamples}`,
+    guofeng: `你是中国传统色彩考据与诗词文案专家。
 要求：
-1. 每组包含 short（2–4字凝练简名）、long（带生活画面感、感官通感或轻幽默的诗意长名，以“色”结尾）、tag（2–4字意象标签如 生活微景/午后切片/感官通感/童话拟人/轻情绪/物象诗意）。
-2. 6 组长名必须长短错落：2 条短句（5–9字）、2 条中句（10–13字）、2 条长句（14–18字），禁止全是套路长句。
-3. short 与 long 必须 100% 指向同一意象且严格贴合该颜色的真实明度与饱和度。
-优秀范例：
-- {"short":"晨潮","long":"晨潮涨落色","tag":"自然微景"}
-- {"short":"微辣鲜爽","long":"微微辛辣，却清新鲜爽色","tag":"感官通感"}
-- {"short":"时髦小青虫","long":"爱打扮的小青虫色","tag":"童话拟人"}
-- {"short":"寂静夜26点","long":"沉默寡言的深夜26点色","tag":"轻情绪"}`,
-    guofeng: `风格：中国古典传统色名雅称。
+1. short 为 2–3 字考究古风色名（取材天然矿物、草木、瓷釉、织造、天象），long 为一句 8–16 字雅致意象释义（无现代网感词），tag 为 2–4 字门类（瓷釉/草木/天象/织造/丹青）。
+2. 必须严格贴合颜色真实明度与冷暖。`,
+    minimal: `你是现代极简建筑与工业设计 CMF 文案专家。
 要求：
-1. short 为 2–3 字考究古风色名（取材自然矿物、草木、器物、天象，如 苍筤/缃叶/天缥/松烟），long 为一句 8–16 字雅致意象释义，tag 为 2–4 字门类（如 瓷釉/草木/天象/织造/丹青）。
-2. 切忌现代网络词或生硬堆砌。`,
-    minimal: `风格：现代极简建筑与工业材质色名。
+1. short 为 2–4 字克制高级质感色名（如 哑光石灰 / 烟熏橡木 / 冷砂岩），long 为 8–15 字材质、光影或空间氛围描述，tag 为 2–4 字领域（建筑/织物/金属/器物/光影）。`,
+    dessert: `你是法式甜点与轻快日常色彩文案师（马卡龙 / 咖啡馆美学）。
 要求：
-1. short 为 2–4 字克制高级色名（如 哑光石灰/冷砂岩/烟熏橡木），long 为 8–15 字材质、光影或空间氛围描述，tag 为 2–4 字领域（如 建筑/织物/金属/器物/光影）。`,
-    dessert: `风格：法式甜点与轻快日常风（马卡龙 / 咖啡馆质感）。
-要求：
-1. short 为 2–5 字有食欲感或轻快画面感的色名（如 覆盆子糖霜/海盐苏打/焦糖布蕾），long 为 8–15 字轻盈俏皮的感官短句，tag 为 2–4 字标签（如 甜点/饮品/午后/花果）。`
+1. short 为 2–5 字有食欲感或轻盈画面感的色名，long 为 8–15 字轻快俏皮的感官短句，tag 为 2–4 字标签（甜点/饮品/午后/花果）。`
   };
 
   try {
-    const sys = `你是顶级色彩文案总监。${stylePrompts[styleKey] || stylePrompts.felissimo}\n严格返回 JSON：{"items":[{"short":"...","long":"...","tag":"..."}]}，共 6 组，不要输出任何多余文字。`;
-    const usr = `请为这个颜色原创 6 组中文色名：\n${colorDesc}\n（参考：全库最接近的已有色名为「${nearest.name}」${nearest.hex}，请避开直接照抄。）`;
+    const sys = `${stylePrompts[styleKey] || stylePrompts.felissimo}\n严格返回 JSON：{"items":[{"short":"...","long":"...","tag":"..."}]}，共 6 组，不要输出任何多余文字。`;
+    const usr = `请为以下颜色原创 6 组中文色名：\n${colorDesc}` + (userCtx ? `\n用户指定场景/意象：${userCtx}` : '');
     const out = await callAiJson(sys, usr);
     if (Array.isArray(out.items) && out.items.length) {
+      lastNamingItems = out.items.slice(0, 6);
       const styleLabel = styleSel ? styleSel.options[styleSel.selectedIndex].text : 'AI';
-      document.getElementById('genTitle').textContent = `🤖 AI 现场原创色名（${styleLabel}）`;
-      document.getElementById('genCards').innerHTML = out.items.slice(0, 6).map(it => {
-        const copyVal = `${it.short}｜${it.long}（${hx}）`;
+      document.getElementById('namingResultsTitle').textContent = `✨ 已为 ${namingHex} 原创 ${lastNamingItems.length} 组「${styleLabel}」色名`;
+      document.getElementById('namingResultsGrid').innerHTML = lastNamingItems.map((it, idx) => {
+        const copyVal = `${it.short}｜${it.long}（${namingHex}）`;
         return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制：${escHtml(it.short)}')">
-          <div class="gen-dot" style="background:${hx}"></div>
-          <div>
-            <div class="gen-short">${escHtml(it.short)} <span class="gen-tag">${escHtml(it.tag || '原创')}</span></div>
+          <div class="gen-dot" style="background:${namingHex}"></div>
+          <div style="flex:1;min-width:0;">
+            <div class="gen-short">
+              <span>${escHtml(it.short)}</span>
+              <span class="gen-tag">${escHtml(it.tag || '原创')}</span>
+              <button type="button" class="act-btn" style="margin-left:auto;" onclick="event.stopPropagation();previewCustomNamedCard(${idx})">🖼️ 色卡</button>
+            </div>
             <div class="gen-long">${escHtml(it.long)}</div>
           </div>
         </div>`;
       }).join('');
-      showToast(`已原创 ${out.items.length} 组${styleLabel}色名`);
+      showToast(`已原创 ${lastNamingItems.length} 组色名`);
     }
   } catch (e) {
     showToast(e.message || 'AI 起名失败');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🤖 AI 现场起名'; }
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI 原创 6 组色名'; }
   }
 }
+
+async function runSmartAiNaming() { return runStudioAiNaming(); }
 
 async function runLocalSemanticSearch() {
   if (!localApiReady) return;

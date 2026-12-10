@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Color Atlas ZH · 13 大色池中文色彩工作台</title>
-<link rel="stylesheet" href="assets/workbench.css?v=20261210e">
+<link rel="stylesheet" href="assets/workbench.css?v=20261210f">
 </head>
 <body>
 <header class="topbar">
@@ -22,6 +22,7 @@
       <button type="button" class="nav-tab" data-tab="palettes" onclick="switchTab('palettes')">🎴 配色灵感</button>
       <button type="button" class="nav-tab" data-tab="generator" onclick="switchTab('generator')">🧩 配色生成</button>
       <button type="button" class="nav-tab" data-tab="lab" onclick="switchTab('lab')">🖼️ 场景试色</button>
+      <button type="button" class="nav-tab" data-tab="naming" onclick="switchTab('naming')">✍️ 颜色起名</button>
       <button type="button" class="nav-tab" data-tab="cmf" onclick="switchTab('cmf')">🧵 CMF 设计</button>
       <button type="button" class="nav-tab" data-tab="gradients" onclick="switchTab('gradients')">🌈 渐变工坊</button>
       <button type="button" class="nav-tab" data-tab="forge" onclick="switchTab('forge')">⚙️ UI 主题</button>
@@ -62,7 +63,7 @@
           <span style="color:var(--muted);font-size:0.8rem;">按 CIEDE2000 视觉相似度跨色池排序</span>
         </div>
         <div class="match-strip-right">
-          <button type="button" class="mini-btn" id="genToggleBtn" onclick="toggleGenDrawer()">✨ 灵感起名</button>
+          <button type="button" class="mini-btn" onclick="sendTargetToNaming()">✍️ 给此色起名</button>
           <button type="button" class="mini-btn" onclick="exitMatchMode()">退出比色</button>
         </div>
       </div>
@@ -87,26 +88,6 @@
           </div>
           <div class="dominant-bar" id="dominantBar"></div>
         </div>
-      </div>
-
-      <div class="drawer" id="genDrawer">
-        <div class="gen-head">
-          <div>
-            <strong id="genTitle" style="font-size:0.87rem;color:#1e3a8a;">✨ 芬理希梦风 · 灵感候选色名</strong>
-            <span id="genSub" style="font-size:0.8rem;color:var(--muted);"></span>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <select id="aiNameStyle" class="mini-btn" style="padding:0 8px;">
-              <option value="felissimo">芬理希梦风</option>
-              <option value="guofeng">中国古典风</option>
-              <option value="minimal">极简材质风</option>
-              <option value="dessert">甜点轻快风</option>
-            </select>
-            <button type="button" class="mini-btn" id="aiNameBtn" style="color:#065f46;border-color:#a7f3d0;font-weight:600;" onclick="runSmartAiNaming()">🤖 AI 现场起名</button>
-            <button type="button" class="mini-btn" onclick="refreshGenNames()">🎲 换一批</button>
-          </div>
-        </div>
-        <div class="gen-cards" id="genCards"></div>
       </div>
     </div>
 
@@ -226,6 +207,52 @@
         <div class="mockup-bar"><span>4. 用途卡片与 WCAG 2.1 对比度检验</span><span>AA ≥ 4.5 / AAA ≥ 7.0</span></div>
         <div class="mockup-stage" style="display:block;" id="labContrast"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ======================== 3.2 颜色起名工坊 ======================== -->
+  <section id="view-naming" class="view-section">
+    <div class="section-head">
+      <div>
+        <h2>✍️ 颜色起名工坊</h2>
+        <p>按照芬理希梦 500 色风格（及古典/极简/甜点风格）为任意颜色原创中文简名与诗意长名，支持一键预览并导出高清色卡 PNG。</p>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="naming-hero">
+        <label class="naming-swatch" id="namingSwatch" title="左键选色 · 右键复制 HEX" oncontextmenu="event.preventDefault();copyHex(namingHex)">
+          <span class="naming-swatch-hex" id="namingSwatchHex">#4E8B73</span>
+          <span class="naming-swatch-feel" id="namingSwatchFeel"></span>
+          <input type="color" id="namingPicker" value="#4e8b73" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="onNamingColorPick(this.value)">
+        </label>
+
+        <div class="naming-controls">
+          <div class="toolbar-inline">
+            <input type="text" id="namingHexInput" class="search-input" style="flex:0 1 180px;min-width:140px;font-family:Consolas,monospace;" value="#4E8B73" placeholder="#HEX 或 R,G,B" onchange="onNamingHexInput(this.value)">
+            <select id="namingStyleSelect" class="ctrl-select">
+              <option value="felissimo">芬理希梦 500 色风（默认）</option>
+              <option value="guofeng">中国古典雅名风</option>
+              <option value="minimal">现代极简材质风</option>
+              <option value="dessert">法式甜点轻快风</option>
+            </select>
+            <button type="button" class="ctrl-btn" onclick="randomNamingColor()">🎲 随机一色</button>
+          </div>
+
+          <div class="toolbar-inline" style="margin-top:10px;">
+            <input type="text" id="namingContextInput" class="search-input" placeholder="可选：补充使用场景或意象（如：雨后书店、抹茶气泡水、口红色号，留空则纯按色彩原创）…" onkeydown="if(event.key==='Enter')runStudioAiNaming()">
+            <button type="button" class="ctrl-btn primary" id="namingRunBtn" onclick="runStudioAiNaming()">✨ AI 原创 6 组色名</button>
+          </div>
+
+          <div id="namingRefBar" style="margin-top:10px;font-size:0.8rem;color:var(--muted);"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong id="namingResultsTitle" style="font-size:0.9rem;color:#1e3a8a;">点击上方「✨ AI 原创 6 组色名」开始创作</strong>
+        <span style="font-size:0.78rem;color:var(--muted);">点击卡片复制色名 · 点「色卡」直接预览并下载高清 PNG</span>
+      </div>
+      <div class="gen-cards" id="namingResultsGrid" style="margin-top:10px;"></div>
     </div>
   </section>
 
@@ -480,7 +507,7 @@
 </div>
 
 <div id="toast"></div>
-<script src="assets/atlas-data.js?v=20261210e"></script>
-<script src="assets/workbench.js?v=20261210e"></script>
+<script src="assets/atlas-data.js?v=20261210f"></script>
+<script src="assets/workbench.js?v=20261210f"></script>
 </body>
 </html>
