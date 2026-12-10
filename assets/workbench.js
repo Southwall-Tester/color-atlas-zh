@@ -2286,19 +2286,68 @@ async function runSmartSemanticSearch() {
   } catch (e) { showToast(e.message || '意境解析失败'); }
 }
 
+function describeColorForPrompt(r, g, b) {
+  const [h, s, l] = rgbToHsl(r, g, b);
+  const litDesc = l > 86 ? '极浅/近白' : (l > 68 ? '浅亮' : (l > 42 ? '中等明度' : (l > 22 ? '偏深' : '极深/近黑')));
+  const satDesc = s < 12 ? '无彩中性灰' : (s < 32 ? '低饱和灰雾调' : (s < 65 ? '柔和中饱和' : '高饱和鲜明'));
+  let hueDesc = '中性色';
+  if (s >= 12) {
+    if (h < 15 || h >= 345) hueDesc = '正红/绯红';
+    else if (h < 35) hueDesc = '暖橘/珊瑚/焦糖';
+    else if (h < 62) hueDesc = '明黄/鹅黄/琥珀';
+    else if (h < 150) hueDesc = '黄绿/草绿/松绿';
+    else if (h < 198) hueDesc = '青绿/湖青/薄荷';
+    else if (h < 252) hueDesc = '天蓝/靛蓝/深蓝';
+    else if (h < 305) hueDesc = '薰衣草紫/葡萄紫';
+    else hueDesc = '玫红/玫瑰粉紫';
+  }
+  return `HEX ${rgbToHex(r, g, b)}，RGB(${r},${g},${b})，HSL(${h.toFixed(0)}°, ${s.toFixed(0)}%, ${l.toFixed(0)}%)，视觉特征：${litDesc}、${satDesc}的${hueDesc}`;
+}
+
 async function runSmartAiNaming() {
   if (!lastTargetRgb) return;
-  if (localApiReady && !(aiCfg.baseUrl && aiCfg.model)) { return runLocalAiNaming(); }
-  const hx = rgbToHex(...lastTargetRgb);
+  const styleSel = document.getElementById('aiNameStyle');
+  const styleKey = styleSel ? styleSel.value : 'felissimo';
+  if (localApiReady && !(aiCfg.baseUrl && aiCfg.model)) { return runLocalAiNaming(styleKey); }
+
+  const [r, g, b] = lastTargetRgb;
+  const hx = rgbToHex(r, g, b);
+  const colorDesc = describeColorForPrompt(r, g, b);
+  const nearest = findNearestInPool([r, g, b], COLOR_INDEX, new Set());
+  const btn = document.getElementById('aiNameBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '起名中…'; }
   showToast('AI 正在现场原创色名…');
+
+  const stylePrompts = {
+    felissimo: `风格：芬理希梦 500 色铅笔（TOKYO SEEDS）中文精翻风。
+要求：
+1. 每组包含 short（2–4字凝练简名）、long（带生活画面感、感官通感或轻幽默的诗意长名，以“色”结尾）、tag（2–4字意象标签如 生活微景/午后切片/感官通感/童话拟人/轻情绪/物象诗意）。
+2. 6 组长名必须长短错落：2 条短句（5–9字）、2 条中句（10–13字）、2 条长句（14–18字），禁止全是套路长句。
+3. short 与 long 必须 100% 指向同一意象且严格贴合该颜色的真实明度与饱和度。
+优秀范例：
+- {"short":"晨潮","long":"晨潮涨落色","tag":"自然微景"}
+- {"short":"微辣鲜爽","long":"微微辛辣，却清新鲜爽色","tag":"感官通感"}
+- {"short":"时髦小青虫","long":"爱打扮的小青虫色","tag":"童话拟人"}
+- {"short":"寂静夜26点","long":"沉默寡言的深夜26点色","tag":"轻情绪"}`,
+    guofeng: `风格：中国古典传统色名雅称。
+要求：
+1. short 为 2–3 字考究古风色名（取材自然矿物、草木、器物、天象，如 苍筤/缃叶/天缥/松烟），long 为一句 8–16 字雅致意象释义，tag 为 2–4 字门类（如 瓷釉/草木/天象/织造/丹青）。
+2. 切忌现代网络词或生硬堆砌。`,
+    minimal: `风格：现代极简建筑与工业材质色名。
+要求：
+1. short 为 2–4 字克制高级色名（如 哑光石灰/冷砂岩/烟熏橡木），long 为 8–15 字材质、光影或空间氛围描述，tag 为 2–4 字领域（如 建筑/织物/金属/器物/光影）。`,
+    dessert: `风格：法式甜点与轻快日常风（马卡龙 / 咖啡馆质感）。
+要求：
+1. short 为 2–5 字有食欲感或轻快画面感的色名（如 覆盆子糖霜/海盐苏打/焦糖布蕾），long 为 8–15 字轻盈俏皮的感官短句，tag 为 2–4 字标签（如 甜点/饮品/午后/花果）。`
+  };
+
   try {
-    const style = activePool === 'chinese' || activePool === 'palace_384' ? '中国古典诗词风' : '芬理希梦500色铅笔风（2-4字简名 + 8-15字带画面感的长名）';
-    const out = await callAiJson(
-      `你是色名文案总监。为指定 HEX 原创 6 组中文色名（风格：${style}）。严格返回 JSON：{"items":[{"short":"...","long":"...","tag":"..."}]}。`,
-      `目标色：${hx}`
-    );
+    const sys = `你是顶级色彩文案总监。${stylePrompts[styleKey] || stylePrompts.felissimo}\n严格返回 JSON：{"items":[{"short":"...","long":"...","tag":"..."}]}，共 6 组，不要输出任何多余文字。`;
+    const usr = `请为这个颜色原创 6 组中文色名：\n${colorDesc}\n（参考：全库最接近的已有色名为「${nearest.name}」${nearest.hex}，请避开直接照抄。）`;
+    const out = await callAiJson(sys, usr);
     if (Array.isArray(out.items) && out.items.length) {
-      document.getElementById('genTitle').textContent = '🤖 AI 现场原创色名';
+      const styleLabel = styleSel ? styleSel.options[styleSel.selectedIndex].text : 'AI';
+      document.getElementById('genTitle').textContent = `🤖 AI 现场原创色名（${styleLabel}）`;
       document.getElementById('genCards').innerHTML = out.items.slice(0, 6).map(it => {
         const copyVal = `${it.short}｜${it.long}（${hx}）`;
         return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制：${escHtml(it.short)}')">
@@ -2309,9 +2358,13 @@ async function runSmartAiNaming() {
           </div>
         </div>`;
       }).join('');
-      showToast(`已原创 ${out.items.length} 组色名`);
+      showToast(`已原创 ${out.items.length} 组${styleLabel}色名`);
     }
-  } catch (e) { showToast(e.message || 'AI 起名失败'); }
+  } catch (e) {
+    showToast(e.message || 'AI 起名失败');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🤖 AI 现场起名'; }
+  }
 }
 
 async function runLocalSemanticSearch() {
@@ -2333,14 +2386,15 @@ async function runLocalSemanticSearch() {
   } catch (e) { showToast('本机语义解析失败'); }
 }
 
-async function runLocalAiNaming() {
+async function runLocalAiNaming(styleOverride) {
   if (!localApiReady || !lastTargetRgb) return;
   const hx = rgbToHex(...lastTargetRgb);
+  const style = styleOverride || (activePool === 'chinese' || activePool === 'palace_384' ? 'guofeng' : 'felissimo');
   showToast('正在现场原创色名…');
   try {
     const res = await fetch('/api/ai-naming', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hex: hx, style: activePool === 'chinese' ? 'guofeng' : 'felissimo' })
+      body: JSON.stringify({ hex: hx, style })
     });
     const data = await res.json();
     if (data.items && data.items.length) {

@@ -95,8 +95,14 @@
             <strong id="genTitle" style="font-size:0.87rem;color:#1e3a8a;">✨ 芬理希梦风 · 灵感候选色名</strong>
             <span id="genSub" style="font-size:0.8rem;color:var(--muted);"></span>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="mini-btn" id="aiNameBtn" style="color:#065f46;border-color:#a7f3d0;" onclick="runSmartAiNaming()">🤖 AI 现场起名</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <select id="aiNameStyle" class="mini-btn" style="padding:0 8px;">
+              <option value="felissimo">芬理希梦风</option>
+              <option value="guofeng">中国古典风</option>
+              <option value="minimal">极简材质风</option>
+              <option value="dessert">甜点轻快风</option>
+            </select>
+            <button type="button" class="mini-btn" id="aiNameBtn" style="color:#065f46;border-color:#a7f3d0;font-weight:600;" onclick="runSmartAiNaming()">🤖 AI 现场起名</button>
             <button type="button" class="mini-btn" onclick="refreshGenNames()">🎲 换一批</button>
           </div>
         </div>
@@ -168,12 +174,12 @@
         <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('figma')">Figma JSON</button>
         <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('cards-zip')">批量色卡 ZIP</button>
       </div>
-      <div class="palette-strip" id="paletteStrip"></div>
       <div class="ai-refine-bar">
-        <input type="text" id="aiPalInput" class="search-input" placeholder="🤖 用一句话指挥 AI 微调当前 5 色（如：太艳了，压成低饱和莫兰迪灰调，只留点缀色偏暖）…" onkeydown="if(event.key==='Enter')runAiRefine('palette')">
+        <input type="text" id="aiPalInput" class="search-input" placeholder="🤖 用一句话指挥 AI 微调当前 5 色（如：好雾蒙蒙的啊、压成莫兰迪灰调、点缀色再暖一点）…" onkeydown="if(event.key==='Enter')runAiRefine('palette')">
         <button type="button" class="ctrl-btn primary" id="aiPalBtn" onclick="runAiRefine('palette')">✨ AI 微调色板</button>
       </div>
       <div class="ai-note" id="aiPalNote"></div>
+      <div class="palette-strip" id="paletteStrip"></div>
     </div>
   </section>
 
@@ -246,14 +252,14 @@
         <button type="button" class="ctrl-btn" onclick="regeneratePalette(true);initCmfFromPalette();renderCmf();">🎲 换一组配色</button>
         <button type="button" class="ctrl-btn" onclick="initCmfFromPalette();renderCmf();">🔄 重新推荐材质</button>
       </div>
-
-      <div class="cmf-ratio-bar" id="cmfRatioBar"></div>
-      <div class="cmf-grid" id="cmfGrid"></div>
       <div class="ai-refine-bar">
         <input type="text" id="aiCmfInput" class="search-input" placeholder="🤖 用一句话让 AI 微调当前 CMF（如：少用金属，换成侘寂风微水泥、白橡木和亚麻质感）…" onkeydown="if(event.key==='Enter')runAiRefine('cmf')">
         <button type="button" class="ctrl-btn primary" id="aiCmfBtn" onclick="runAiRefine('cmf')">✨ AI 微调 CMF</button>
       </div>
       <div class="ai-note" id="aiCmfNote"></div>
+
+      <div class="cmf-ratio-bar" id="cmfRatioBar"></div>
+      <div class="cmf-grid" id="cmfGrid"></div>
     </div>
   </section>
 
@@ -284,14 +290,14 @@
           <span id="gradAngleVal" style="font-family:Consolas,monospace;width:36px;">135°</span>
         </label>
       </div>
-      <div class="grad-stage" id="gradStage">
-        <code id="gradCssText" style="background:rgba(0,0,0,0.45);color:#fff;padding:6px 10px;border-radius:8px;font-size:0.8rem;"></code>
-      </div>
       <div class="ai-refine-bar">
         <input type="text" id="aiGradInput" class="search-input" placeholder="🤖 用一句话生成或微调渐变（如：日落海面暖橘过渡到暮蓝、太刺眼了调柔和些）…" onkeydown="if(event.key==='Enter')runAiRefine('gradient')">
         <button type="button" class="ctrl-btn primary" id="aiGradBtn" onclick="runAiRefine('gradient')">✨ AI 调渐变</button>
       </div>
       <div class="ai-note" id="aiGradNote"></div>
+      <div class="grad-stage" id="gradStage">
+        <code id="gradCssText" style="background:rgba(0,0,0,0.45);color:#fff;padding:6px 10px;border-radius:8px;font-size:0.8rem;"></code>
+      </div>
       <h3 style="margin:18px 0 6px;font-size:0.95rem;">精选跨色池渐变预设（点击应用）</h3>
       <div class="grad-presets" id="gradPresets"></div>
     </div>

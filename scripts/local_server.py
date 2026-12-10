@@ -141,28 +141,6 @@ def semantic_search(query):
 
 def ai_naming(hex_code, style="felissimo"):
     hx = hex_code.strip().upper()
-    style_desc = {
-        "felissimo": "芬理希梦500色铅笔风（2-4字简名 + 8-15字带画面感与生活诗意的长名，以“色”结尾）",
-        "guofeng": "中国古典诗词风（2-4字雅致古风色名 + 一句简短意象或器物释义）",
-        "minimal": "现代极简设计风（2-4字克制质感色名 + 简短材质/空间描述）",
-    }.get(style, "芬理希梦风")
-
-    prompt = (
-        f"请为颜色 {hx} 原创 6 组中文色名，风格：{style_desc}。"
-        '严格返回 JSON 数组：[{"short":"...","long":"...","tag":"..."}]，不要输出其他文字。'
-    )
-    llm_out = _call_external_llm(prompt)
-    if llm_out:
-        m = re.search(r"\[[\s\S]*\]", llm_out)
-        if m:
-            try:
-                arr = json.loads(m.group(0))
-                if isinstance(arr, list) and arr and "short" in arr[0]:
-                    return {"items": arr[:6], "engine": "llm"}
-            except Exception:
-                pass
-
-    # Local offline creative composer grounded in color HSL
     r, g, b = exp.hex_to_rgb(hx)
     mx, mn = max(r, g, b) / 255.0, min(r, g, b) / 255.0
     l = (mx + mn) / 2.0
@@ -176,6 +154,29 @@ def ai_naming(hex_code, style="felissimo"):
         h = ((b - r) / 255.0 / d + 2) * 60
     else:
         h = ((r - g) / 255.0 / d + 4) * 60
+
+    style_desc = {
+        "felissimo": "芬理希梦500色铅笔风（2-4字简名 + 短/中/长句错落、以“色”结尾的画面感长名，如 晨潮｜晨潮涨落色、时髦小青虫｜爱打扮的小青虫色、沉默寡言的深夜26点色）",
+        "guofeng": "中国古典传统色名风（2-3字雅致古风色名 + 8-15字意象释义，取材草木矿物器物天象）",
+        "minimal": "现代极简建筑与工业材质风（2-4字克制高级色名 + 材质光影描述）",
+        "dessert": "法式甜点与轻快日常风（2-5字食欲感或轻快画面色名 + 轻盈俏皮短句）",
+    }.get(style, "芬理希梦风")
+
+    prompt = (
+        f"你是顶级色彩文案总监。请为颜色 {hx}（RGB {r},{g},{b}，HSL {h:.0f}°, {s*100:.0f}%, {l*100:.0f}%）原创 6 组中文色名，风格：{style_desc}。"
+        "简名与长名必须严格指向同一意象且贴合明度与饱和度。"
+        '严格返回 JSON 数组：[{"short":"...","long":"...","tag":"..."}]，不要输出其他文字。'
+    )
+    llm_out = _call_external_llm(prompt)
+    if llm_out:
+        m = re.search(r"\[[\s\S]*\]", llm_out)
+        if m:
+            try:
+                arr = json.loads(m.group(0))
+                if isinstance(arr, list) and arr and "short" in arr[0]:
+                    return {"items": arr[:6], "engine": "llm"}
+            except Exception:
+                pass
 
     tone = "极浅雾" if l > 0.82 else ("深邃夜" if l < 0.25 else ("柔灰调" if s < 0.28 else "明润"))
     fam = "绯红" if (h < 18 or h >= 340) else ("琥珀橘" if h < 45 else ("明黄" if h < 72 else ("青绿" if h < 165 else ("湖青" if h < 205 else ("晴蓝" if h < 255 else "丁香紫")))))
