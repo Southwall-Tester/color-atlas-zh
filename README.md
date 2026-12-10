@@ -36,7 +36,19 @@ cd color-atlas-zh
    python scripts/color_cli.py --pool dunhuang       # 查看指定色池
    python scripts/color_cli.py --daily               # 查看今日一色
    ```
-3. **AI Agent Skill**：内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接复制到 Claude Code / Antigravity / Codex 技能目录中离线调用全库色彩数据。
+3. **启动本机增强服务**（零第三方依赖，解锁意境搜色、AI 现场原创起名、PS/AI `.ase`/`.aco`、Figma Tokens 与批量色卡 ZIP 导出）：
+   ```bash
+   python scripts/local_server.py                    # 打开 http://127.0.0.1:8765（自带离线意境引擎）
+   python scripts/local_server.py --llm-cli codex    # 可选：接入本机 Codex / Claude CLI 或 Ollama / OpenAI
+   ```
+4. **命令行批量导出设计师色板 & 高清色卡包**：
+   ```bash
+   python scripts/export_swatches.py --pool dunhuang --format ase -o dunhuang.ase
+   python scripts/export_swatches.py --pool morandi --format aco -o morandi.aco
+   python scripts/export_swatches.py --pool macaron --format figma -o macaron.tokens.json
+   python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards.zip
+   ```
+5. **AI Agent Skill**：内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接复制到 Claude Code / Antigravity / Codex 技能目录中离线调用全库色彩数据。
 
 ---
 

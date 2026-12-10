@@ -29,6 +29,7 @@
     </nav>
 
     <div class="topbar-links">
+      <span id="localBadge" class="topbar-link" style="display:none;background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600;">⚡ 本机增强</span>
       <a class="topbar-link" href="https://github.com/Southwall-Tester/color-atlas-zh" target="_blank">GitHub</a>
       <a class="topbar-link" href="https://southwall-tester.github.io/felissimo-500-colors-v4-zh/" target="_blank">芬理希梦专版</a>
     </div>
@@ -45,6 +46,7 @@
       <div class="ctrl-row">
         <input type="color" id="rgbPicker" class="picker-btn" value="#4E8B73" title="点击选色并跨色池查找相近色" oninput="onPickerChange()">
         <input type="text" id="searchInput" class="search-input" placeholder="搜色名/拼音/英文，输 HEX/RGB，或描述如「偏灰的浅蓝绿」「莫兰迪灰粉」「太妃奶糖」..." oninput="renderAtlas()">
+        <button type="button" class="ctrl-btn local-only" id="semanticBtn" style="display:none;" onclick="runLocalSemanticSearch()" title="调用本机语义引擎解析抽象意境/电影色调">🧠 意境搜色</button>
         <button type="button" class="ctrl-btn" id="photoBtn" onclick="togglePhotoDrawer()">📷 照片取色</button>
         <select id="subSelect" class="ctrl-select" onchange="renderAtlas()"><option value="">全部分类</option></select>
         <button type="button" class="ctrl-btn active" id="viewTableBtn" onclick="setAtlasView('table')" title="表格视图">表格</button>
@@ -92,7 +94,10 @@
             <strong id="genTitle" style="font-size:0.87rem;color:#1e3a8a;">✨ 芬理希梦风 · 灵感候选色名</strong>
             <span id="genSub" style="font-size:0.8rem;color:var(--muted);"></span>
           </div>
-          <button type="button" class="mini-btn" onclick="refreshGenNames()">🎲 换一批</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="mini-btn local-only" id="aiNameBtn" style="display:none;color:#065f46;border-color:#a7f3d0;" onclick="runLocalAiNaming()">🤖 AI 现场起名</button>
+            <button type="button" class="mini-btn" onclick="refreshGenNames()">🎲 换一批</button>
+          </div>
         </div>
         <div class="gen-cards" id="genCards"></div>
       </div>
@@ -154,8 +159,13 @@
         <select id="genPoolSelect" class="ctrl-select" onchange="onGenControlsChange()"></select>
         <button type="button" class="ctrl-btn primary" onclick="regeneratePalette(true)">🎲 随机换一组（Space）</button>
         <button type="button" class="ctrl-btn" onclick="exportPalettePNG()">🖼️ 导出色板 PNG</button>
-        <button type="button" class="ctrl-btn" onclick="copyPaletteCSS()">复制 CSS 变量</button>
+        <button type="button" class="ctrl-btn" onclick="copySharePaletteURL()">🔗 分享链接</button>
+        <button type="button" class="ctrl-btn" onclick="copyPaletteCSS()">复制 CSS</button>
         <button type="button" class="ctrl-btn" onclick="copyPaletteJSON()">复制 JSON</button>
+        <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('ase')">PS/AI .ase</button>
+        <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('aco')">PS .aco</button>
+        <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('figma')">Figma JSON</button>
+        <button type="button" class="ctrl-btn local-only" style="display:none;" onclick="exportViaLocalServer('cards-zip')">批量色卡 ZIP</button>
       </div>
       <div class="palette-strip" id="paletteStrip"></div>
     </div>

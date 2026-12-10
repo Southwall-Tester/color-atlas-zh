@@ -1160,12 +1160,17 @@ function exportColorCardPNG(id) {
   ctx.font = '500 30px "Segoe UI","PingFang SC",sans-serif';
   ctx.fillText((c.alt || '').slice(0, 42), pad, pad + swH + 162);
 
-  // Description (wrapped to 2 lines max)
-  ctx.fillStyle = '#374151';
-  ctx.font = '400 28px "PingFang SC","Microsoft YaHei",sans-serif';
-  const desc = c.desc || '';
-  ctx.fillText(desc.slice(0, 32), pad, pad + swH + 225);
-  if (desc.length > 32) ctx.fillText(desc.slice(32, 64), pad, pad + swH + 266);
+  // Poem or Poetic Description
+  const quote = c.poem || c.desc || '';
+  ctx.fillStyle = '#1F2937';
+  ctx.font = '500 30px "Songti SC","SimSun","PingFang SC","Microsoft YaHei",serif';
+  ctx.fillText(quote.slice(0, 28), pad, pad + swH + 225);
+  if (quote.length > 28) ctx.fillText(quote.slice(28, 56), pad, pad + swH + 268);
+  if (c.poem && c.desc) {
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = '400 22px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(c.desc.slice(0, 44), pad, pad + swH + 312);
+  }
 
   // Divider
   ctx.fillStyle = '#E5E7EB';
@@ -1412,6 +1417,125 @@ function copyTerminalConfig() {
   copyText(document.getElementById('termCode').textContent, `已复制 ${termFormat} 终端配置`);
 }
 
+function copySharePaletteURL() {
+  const hexes = activePalette.map(c => c.hex.slice(1)).join(',');
+  const url = `${location.origin}${location.pathname}#pal=${hexes}`;
+  copyText(url, '已复制 5 色色板分享链接');
+}
+
+function loadPaletteFromHash() {
+  if (typeof location === 'undefined') return;
+  const m = location.hash.match(/pal=([0-9a-fA-F,]+)/);
+  if (!m) return;
+  const hexes = m[1].split(',').filter(h => /^[0-9a-fA-F]{6}$/.test(h)).slice(0, 5);
+  if (hexes.length < 3) return;
+  const used = new Set();
+  const resolved = hexes.map(h => {
+    const c = findNearestInPool(hexToRgb('#' + h), COLOR_INDEX, used);
+    used.add(c.id);
+    return c;
+  });
+  while (resolved.length < 5) {
+    const c = findNearestInPool(hexToRgb('#888888'), COLOR_INDEX, used);
+    used.add(c.id);
+    resolved.push(c);
+  }
+  activePalette = resolved;
+  palAnchor = resolved[1];
+  gradColors = [resolved[1].hex, resolved[2].hex, resolved[3].hex];
+  forgeAnchorHex = resolved[1].hex;
+  switchTab('generator');
+  showToast('已从分享链接载入 5 色色板');
+}
+
+// ======================== Optional Local Server Enhancements ========================
+let localApiReady = false;
+async function detectLocalServer() {
+  if (typeof location === 'undefined') return;
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  try {
+    const res = await fetch('/api/health');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.ok) {
+      localApiReady = true;
+      const badge = document.getElementById('localBadge');
+      if (badge) { badge.style.display = 'inline-block'; badge.textContent = `⚡ 本机增强 (${data.engine})`; }
+      document.querySelectorAll('.local-only').forEach(el => { el.style.display = 'inline-flex'; });
+    }
+  } catch (e) {}
+}
+
+async function runLocalSemanticSearch() {
+  if (!localApiReady) return;
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) { showToast('请先输入意境或画面描述，如「王家卫电影里潮湿的霓虹绿」'); return; }
+  showToast('正在解析意境色彩…');
+  try {
+    const res = await fetch('/api/semantic-search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q })
+    });
+    const data = await res.json();
+    if (data.hex) {
+      document.getElementById('searchInput').value = data.hex;
+      renderAtlas();
+      showToast(`意境解析：${data.reason} → ${data.hex}`);
+    }
+  } catch (e) { showToast('本机语义解析失败'); }
+}
+
+async function runLocalAiNaming() {
+  if (!localApiReady || !lastTargetRgb) return;
+  const hx = rgbToHex(...lastTargetRgb);
+  showToast('正在现场原创色名…');
+  try {
+    const res = await fetch('/api/ai-naming', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hex: hx, style: activePool === 'chinese' ? 'guofeng' : 'felissimo' })
+    });
+    const data = await res.json();
+    if (data.items && data.items.length) {
+      document.getElementById('genTitle').textContent = `🤖 本机 AI 原创色名（${data.engine}）`;
+      document.getElementById('genCards').innerHTML = data.items.map(it => {
+        const copyVal = `${it.short}｜${it.long}（${hx}）`;
+        return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制：${escHtml(it.short)}')">
+          <div class="gen-dot" style="background:${hx}"></div>
+          <div>
+            <div class="gen-short">${escHtml(it.short)} <span class="gen-tag">${escHtml(it.tag || '原创')}</span></div>
+            <div class="gen-long">${escHtml(it.long)}</div>
+          </div>
+        </div>`;
+      }).join('');
+      showToast(`已生成 ${data.items.length} 组原创色名`);
+    }
+  } catch (e) { showToast('AI 起名调用失败'); }
+}
+
+async function exportViaLocalServer(fmt) {
+  if (!localApiReady) return;
+  showToast(`正在导出 ${fmt}…`);
+  try {
+    const payload = {
+      name: `palette_${activePalette[1].name}`,
+      colors: activePalette.map(c => ({ name: c.name, hex: c.hex, rgb: c.rgb, pool_name: c.pool_name, sub: c.sub, alt: c.alt, desc: c.desc, poem: c.poem || '' }))
+    };
+    const res = await fetch(`/api/export/${fmt}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('export failed');
+    const blob = await res.blob();
+    const ext = fmt === 'figma' ? 'figma-tokens.json' : (fmt === 'cards-zip' ? 'cards.zip' : fmt);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `color_atlas_${activePalette[1].hex.slice(1)}.${ext}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    showToast(`已导出 .${ext}`);
+  } catch (e) { showToast(`导出失败：${e.message}`); }
+}
+
 // ======================== Local Photo Picker ========================
 let photoCtx = null;
 function togglePhotoDrawer() {
@@ -1527,4 +1651,6 @@ function applyPickedRgb(r, g, b) {
   initPools();
   updateFavBadge();
   renderAtlas();
+  loadPaletteFromHash();
+  detectLocalServer();
 })();
