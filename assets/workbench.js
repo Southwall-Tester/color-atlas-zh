@@ -866,7 +866,7 @@ function renderGenerator() {
         <div class="pal-hex">${c.hex} · <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span></div>
         <div class="pal-actions">
           <button class="act-btn ${locked?'faved':''}" onclick="togglePalLock(${idx})">${locked?'🔒 已锁定':'🔓 锁定'}</button>
-          <button class="act-btn" onclick="rerollSingleSlot(${idx})">🎲 换此色</button>
+          <button class="act-btn" ${locked?'disabled style="opacity:0.45;cursor:not-allowed;" title="已锁定，解锁后可换色"':''} onclick="rerollSingleSlot(${idx})">🎲 换此色</button>
         </div>
       </div>
     </div>`;
@@ -889,10 +889,39 @@ function onGenAnchorPick() {
   palLocks[1] = false;
   regeneratePalette(false);
 }
+function pickAnchorHarmoniousWithLocked(lockedColor, mode, pf) {
+  const [lh, ls, ll] = lockedColor.hsl;
+  let targetH = lh;
+  if (mode === 'analogous') targetH = lh + (Math.random() * 52 - 26);
+  else if (mode === 'complementary') targetH = lh + (Math.random() > 0.5 ? 180 : 0) + (Math.random() * 24 - 12);
+  else if (mode === 'split') targetH = lh + (Math.random() > 0.5 ? 150 : 210) + (Math.random() * 20 - 10);
+  else if (mode === 'triadic') targetH = lh + (Math.random() > 0.5 ? 120 : 240) + (Math.random() * 20 - 10);
+  else if (mode === 'morandi') targetH = lh + (Math.random() * 64 - 32);
+  else if (mode === 'warmcool') targetH = ((lh >= 0 && lh <= 100) || lh >= 320 ? 205 : 26) + (Math.random() * 30 - 15);
+  else targetH = lh + (Math.random() * 14 - 7); // monochrome
+
+  const targetS = mode === 'morandi' ? (16 + Math.random() * 18) : Math.max(25, Math.min(82, ls + (Math.random() * 26 - 13)));
+  const targetL = 38 + Math.random() * 24;
+  const targetRgb = hslToRgb(targetH, targetS, targetL);
+  if (pf === 'FREE') return makeContinuousColor(targetRgb);
+  const list = getPoolCandidates(pf);
+  const tLab = rgbToLab(...targetRgb);
+  const ranked = list
+    .filter(c => c.id !== lockedColor.id)
+    .map(c => ({ c, de: ciede2000(tLab, c.lab) }))
+    .sort((a, b) => a.de - b.de)
+    .slice(0, 18);
+  return ranked.length ? ranked[Math.floor(Math.random() * ranked.length)].c : list[Math.floor(Math.random() * list.length)];
+}
+
 function regeneratePalette(randomAnchor) {
   const pf = getActiveGenPoolFilter();
+  const lockedIdx = palLocks.findIndex(Boolean);
   if (randomAnchor && !palLocks[1]) {
-    if (pf === 'FREE') {
+    if (lockedIdx !== -1) {
+      // Respect locked slot: pick a new anchor harmonious with the locked color!
+      palAnchor = pickAnchorHarmoniousWithLocked(activePalette[lockedIdx], palMode, pf);
+    } else if (pf === 'FREE') {
       const rh = Math.random() * 360;
       const rs = 28 + Math.random() * 58;
       const rl = 34 + Math.random() * 34;
@@ -939,6 +968,7 @@ function editPalSlot(idx, hexVal) {
 }
 
 function rerollSingleSlot(idx) {
+  if (palLocks[idx]) return;
   const pf = getActiveGenPoolFilter();
   const targets = getHarmonyTargets(palAnchor, palMode);
   if (pf === 'FREE') {
@@ -2480,13 +2510,14 @@ async function runAiRefine(target) {
     if (target === 'palette' || target === 'lab') {
       const oldPal = activePalette.slice();
       const diag = diagnosePalette(oldPal);
-      const cur = oldPal.map((c, i) => ({ role: PAL_ROLES[i], name: c.name, hex: c.hex }));
-      const sys = `你是专业色彩总监。${critiqueRule} 严格返回 JSON：{"hexes":["#HEX1","#HEX2","#HEX3","#HEX4","#HEX5"],"reason":"一句话中文说明调整思路"}。不要输出任何多余文字。`;
+      const cur = oldPal.map((c, i) => ({ role: PAL_ROLES[i], name: c.name, hex: c.hex, locked: palLocks[i] }));
+      const sys = `你是专业色彩总监。${critiqueRule} 若某槽位 locked=true，必须原样保留其 hex 不得改动，其余槽位围绕锁定色协调微调。严格返回 JSON：{"hexes":["#HEX1","#HEX2","#HEX3","#HEX4","#HEX5"],"reason":"一句话中文说明调整思路"}。不要输出任何多余文字。`;
       const usr = `当前 5 色方案（浅底/主色/辅色/点缀/深字）：${JSON.stringify(cur)}\n色板体检诊断：${diag}${histText}\n本轮用户反馈：${feedback}`;
       const out = await callAiJson(sys, usr);
       if (Array.isArray(out.hexes) && out.hexes.length === 5) {
-        const used = new Set();
+        const used = new Set(oldPal.filter((_, i) => palLocks[i]).map(c => c.id));
         activePalette = out.hexes.map((hx, i) => {
+          if (palLocks[i]) return oldPal[i];
           const clean = String(hx).trim().toUpperCase();
           if (!/^#[0-9A-F]{6}$/.test(clean)) return activePalette[i];
           if (getActiveGenPoolFilter() === 'FREE') return makeContinuousColor(hexToRgb(clean));
