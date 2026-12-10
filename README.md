@@ -36,34 +36,66 @@
 
 ---
 
-## Clone 到本机使用（零依赖离线网页 + 命令行 CLI + Agent Skill）
+## 快速开始
+
+### 让 AI Agent 帮你一键部署与配置
+
+如果你在用 **Claude Code / Codex / Antigravity / Cursor** 等带终端能力的 AI Agent，直接把下面这段提示词复制发给它即可，不用自己敲命令：
+
+```text
+请帮我在本地部署并启动 Color Atlas ZH：https://github.com/Southwall-Tester/color-atlas-zh
+1. 先克隆仓库（如已在本地目录中则直接复用），阅读 README.md 与 skills/color-atlas-designer/SKILL.md。
+2. 检查本机 Python 3 环境，启动 scripts/local_server.py（默认端口 8765）；如果我本机已配置 Codex / Claude CLI 或大模型 API Key，请帮我一并接好增强模式。
+3. 验证服务与页面可正常访问后，把本地访问地址发给我，并用简明中文告诉我常用入口怎么用。
+```
+
+### 完全不懂代码？（给设计 / 美术同学）
+
+- **零安装直接用**：直接打开 [在线工作台](https://southwall-tester.github.io/color-atlas-zh/) 即可；如果想离线收藏，点仓库右上角 **Code → Download ZIP**，解压后直接双击 `index.html` 就能用浏览器打开。
+- **看不懂 `CSS` / `JSON` / `Token` / `WCAG` / `OKLCH` 怎么办**：完全不影响日常画画、做平面或做 CMF——你可以直接用「色卡图鉴」「配色生成」「颜色起名」「CMF 设计」，导出 **高清色卡 PNG、CMF 提案板 PNG** 或 **Photoshop / Illustrator 色板（`.ase` / `.aco`）**。
+- **想把配色用到网页、PPT、作品集里但不会写代码**：在工作台点「复制 CSS」或「复制 JSON」，直接粘贴发给任意 AI（ChatGPT / DeepSeek / Claude / 豆包 / Kimi 等），说一句「请用这套配色帮我改我的页面 / PPT 模板」，让 AI 替你处理代码即可。
+
+<details>
+<summary><b>手动部署本机增强服务（Python 零第三方依赖）</b></summary>
 
 ```bash
 git clone https://github.com/Southwall-Tester/color-atlas-zh.git
 cd color-atlas-zh
+
+# 启动本机增强服务，浏览器打开 http://127.0.0.1:8765
+python scripts/local_server.py
+
+# 可选：接入本机 Codex / Claude CLI，或通过环境变量接入 Ollama / OpenAI 兼容接口
+python scripts/local_server.py --llm-cli codex
 ```
 
-1. **离线打开完整网页工作台**：直接双击 `index.html` 即可（全部 13 大色池已打包在 `assets/atlas-data.js`，无需起本地服务器、无跨域限制）。
-2. **终端命令行查色工具**（零第三方依赖，仅需 Python 3，支持真彩色块输出）：
-   ```bash
-   python scripts/color_cli.py "#4E8B73" -n 8        # 跨 13 大色池按 CIEDE2000 查最相近色
-   python scripts/color_cli.py "月白"                # 按中文名 / 拼音 / 英文 / 释义检索
-   python scripts/color_cli.py --pool dunhuang       # 查看指定色池
-   python scripts/color_cli.py --daily               # 查看今日一色
-   ```
-3. **启动本机增强服务**（零第三方依赖，解锁意境搜色、AI 现场原创起名、PS/AI `.ase`/`.aco`、Figma Tokens 与批量色卡 ZIP 导出）：
-   ```bash
-   python scripts/local_server.py                    # 打开 http://127.0.0.1:8765（自带离线意境引擎）
-   python scripts/local_server.py --llm-cli codex    # 可选：接入本机 Codex / Claude CLI 或 Ollama / OpenAI
-   ```
-4. **命令行批量导出设计师色板 & 高清色卡包**：
-   ```bash
-   python scripts/export_swatches.py --pool dunhuang --format ase -o dunhuang.ase
-   python scripts/export_swatches.py --pool morandi --format aco -o morandi.aco
-   python scripts/export_swatches.py --pool macaron --format figma -o macaron.tokens.json
-   python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards.zip
-   ```
-5. **AI Agent Skill**：内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接复制到 Claude Code / Antigravity / Codex 技能目录中离线调用全库色彩数据。
+</details>
+
+<details>
+<summary><b>命令行查色（CLI）与批量导出 PS / Figma / 色卡包</b></summary>
+
+```bash
+# 命令行查色（支持真彩色块输出）
+python scripts/color_cli.py "#4E8B73" -n 8        # 跨 13 大色池按 CIEDE2000 查最相近色
+python scripts/color_cli.py "月白"                # 按中文名 / 拼音 / 英文 / 释义检索
+python scripts/color_cli.py --pool dunhuang       # 查看指定色池
+python scripts/color_cli.py --daily               # 查看今日一色
+
+# 批量导出色板与高清色卡包
+python scripts/export_swatches.py --pool dunhuang --format ase -o dunhuang.ase
+python scripts/export_swatches.py --pool morandi --format aco -o morandi.aco
+python scripts/export_swatches.py --pool macaron --format figma -o macaron.tokens.json
+python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards.zip
+```
+
+</details>
+
+<details>
+<summary><b>作为 AI Agent Skill 使用</b></summary>
+
+仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接复制到 Claude Code / Antigravity / Codex 技能目录中，让 Agent 离线调用全库 2,158 种标准色与 315 条起名参考词库。
+
+</details>
 
 ---
 
