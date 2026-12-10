@@ -1133,41 +1133,59 @@ function renderColorCardCanvas(c) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Paper frame
-  ctx.fillStyle = '#FAFAF8';
+  // Warm gallery paper background
+  ctx.fillStyle = '#FAF9F6';
   ctx.fillRect(0, 0, W, H);
 
   // Main color swatch block
-  const pad = 64, swH = 880;
+  const pad = 56, swH = 820;
   ctx.fillStyle = c.hex;
   ctx.fillRect(pad, pad, W - pad * 2, swH);
 
-  // Subtle badge inside swatch
+  // Clean top-left label inside swatch (no awkward "粉蓝调" suffix)
   const ink = bestInk(c.hex);
-  ctx.fillStyle = ink === '#FFFFFF' ? 'rgba(255,255,255,0.86)' : 'rgba(17,24,39,0.78)';
-  ctx.font = '600 28px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(`${c.pool_name} · ${c.sub || c.code}`, pad + 36, pad + 64);
+  ctx.fillStyle = ink === '#FFFFFF' ? 'rgba(255,255,255,0.82)' : 'rgba(17,24,39,0.68)';
+  ctx.font = '500 24px "PingFang SC","Microsoft YaHei",sans-serif';
+  let swatchLabel = c.pool_name;
+  if (c.pool === 'palace_384') swatchLabel = `${c.pool_name} · ${c.sub}`;
+  else if (c.pool === 'felissimo') swatchLabel = `${c.pool_name} · ${c.code}`;
+  else if (c.pool === 'theorists' || c.pool === 'pantone_coy') swatchLabel = `${c.pool_name} · ${c.sub}`;
+  ctx.fillText(swatchLabel, pad + 32, pad + 56);
 
-  // Color Name
+  // Title Row: Chinese name on left, English / Pinyin right-aligned on same baseline
+  const titleY = pad + swH + 104;
+  ctx.textAlign = 'left';
   ctx.fillStyle = '#111827';
-  ctx.font = '700 72px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(c.name, pad, pad + swH + 110);
+  const nameFontSize = c.name.length > 7 ? 52 : 62;
+  ctx.font = `700 ${nameFontSize}px "PingFang SC","Microsoft YaHei",sans-serif`;
+  ctx.fillText(c.name, pad, titleY);
+  const nameW = ctx.measureText(c.name).width;
 
-  // Alt / Pinyin
-  ctx.fillStyle = '#6B7280';
-  ctx.font = '500 30px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText((c.alt || '').slice(0, 42), pad, pad + swH + 162);
+  const altText = (c.alt || '').trim();
+  if (altText) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = '400 24px "Segoe UI","PingFang SC",sans-serif';
+    const maxAltW = (W - pad * 2) - nameW - 28;
+    if (maxAltW > 120) {
+      let trimmed = altText;
+      while (trimmed.length > 6 && ctx.measureText(trimmed).width > maxAltW) {
+        trimmed = trimmed.slice(0, -2) + '…';
+      }
+      ctx.fillText(trimmed, W - pad, titleY - 4);
+    }
+    ctx.textAlign = 'left';
+  }
 
-  // Poem or Poetic Description (cleanly split quote body & attribution, never duplicate)
+  // Quote / Description block with generous breathing room
   const rawQuote = c.poem || c.desc || '';
   const parts = rawQuote.split('——');
   const bodyText = parts[0].trim();
   const citeText = parts.length > 1 ? ('—— ' + parts.slice(1).join('——').trim()) : '';
 
-  ctx.fillStyle = '#1F2937';
-  ctx.font = '500 30px "Songti SC","SimSun","PingFang SC","Microsoft YaHei",serif';
-  // Wrap bodyText cleanly by canvas width
   const maxW = W - pad * 2;
+  ctx.fillStyle = '#27272A';
+  ctx.font = '400 30px "Songti SC","STSong","SimSun","PingFang SC",serif';
   const lines = [];
   let cur = '';
   for (const ch of Array.from(bodyText)) {
@@ -1179,35 +1197,43 @@ function renderColorCardCanvas(c) {
     }
   }
   if (cur) lines.push(cur);
-  let y = pad + swH + 220;
-  for (const ln of lines.slice(0, 2)) {
+
+  // Vertically balance quote between title and footer hairline
+  const quoteAreaTop = titleY + 54;
+  const footerLineY = H - 122;
+  const totalBlockH = Math.min(lines.length, 3) * 46 + (citeText ? 44 : 0);
+  let y = quoteAreaTop + Math.max(18, Math.floor((footerLineY - quoteAreaTop - totalBlockH) / 2)) + 24;
+
+  for (const ln of lines.slice(0, 3)) {
     ctx.fillText(ln, pad, y);
-    y += 44;
+    y += 46;
   }
   if (citeText) {
-    ctx.fillStyle = '#6B7280';
-    ctx.font = '400 24px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#71717A';
+    ctx.font = '400 23px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(citeText.slice(0, 38), W - pad, y + 6);
+    ctx.fillText(citeText.slice(0, 38), W - pad, y + 8);
     ctx.textAlign = 'left';
   }
 
-  // Divider
-  ctx.fillStyle = '#E5E7EB';
-  ctx.fillRect(pad, H - 170, W - pad * 2, 2);
+  // Minimalist Hairline + Single-Row Footer
+  ctx.fillStyle = '#E6E4DF';
+  ctx.fillRect(pad, footerLineY, W - pad * 2, 1.5);
 
-  // Technical footer
-  ctx.fillStyle = '#111827';
-  ctx.font = '700 32px Consolas,Monaco,monospace';
-  ctx.fillText(c.hex, pad, H - 108);
-  ctx.fillStyle = '#6B7280';
-  ctx.font = '400 26px Consolas,Monaco,monospace';
-  ctx.fillText(`RGB(${c.rgb.join(', ')})   ${rgbToOklch(c.rgb[0], c.rgb[1], c.rgb[2])}`, pad, H - 64);
+  ctx.fillStyle = '#18181B';
+  ctx.font = '700 28px Consolas,Monaco,monospace';
+  ctx.fillText(c.hex, pad, H - 62);
+  const hexW = ctx.measureText(c.hex).width;
+
+  ctx.fillStyle = '#9CA3AF';
+  ctx.font = '400 23px Consolas,Monaco,monospace';
+  ctx.fillText(`RGB ${c.rgb.join(', ')}`, pad + hexW + 24, H - 62);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#9CA3AF';
-  ctx.font = '600 24px "Segoe UI",sans-serif';
-  ctx.fillText('Color Atlas ZH', W - pad, H - 64);
+  ctx.fillStyle = '#A1A1AA';
+  ctx.font = '500 22px "Segoe UI",sans-serif';
+  ctx.fillText('Color Atlas ZH', W - pad, H - 62);
+  ctx.textAlign = 'left';
   return canvas;
 }
 

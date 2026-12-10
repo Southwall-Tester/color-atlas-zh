@@ -97,8 +97,8 @@ def _load_font(size, bold=False):
 
 def render_card_png_bytes(c):
     from PIL import Image, ImageDraw
-    W, H, pad, swH = 1080, 1440, 64, 880
-    img = Image.new("RGB", (W, H), (250, 250, 248))
+    W, H, pad, swH = 1080, 1440, 56, 820
+    img = Image.new("RGB", (W, H), (250, 249, 246))
     draw = ImageDraw.Draw(img)
 
     rgb = tuple(c.get("rgb") or hex_to_rgb(c["hex"]))
@@ -107,34 +107,53 @@ def render_card_png_bytes(c):
     lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
     ink = (255, 255, 255) if lum < 145 else (17, 24, 39)
 
-    f_badge = _load_font(28, bold=True)
-    f_name = _load_font(68, bold=True)
-    f_sub = _load_font(28, bold=False)
-    f_hex = _load_font(32, bold=True)
+    f_badge = _load_font(24, bold=False)
+    name = str(c.get("name", ""))
+    f_name = _load_font(52 if len(name) > 7 else 62, bold=True)
+    f_alt = _load_font(24, bold=False)
+    f_quote = _load_font(30, bold=False)
+    f_cite = _load_font(23, bold=False)
+    f_hex = _load_font(28, bold=True)
+    f_rgb = _load_font(23, bold=False)
 
-    draw.text((pad + 36, pad + 34), f"{c.get('pool_name', '')} · {c.get('sub', '')}", fill=ink, font=f_badge)
-    draw.text((pad, pad + swH + 46), str(c.get("name", "")), fill=(17, 24, 39), font=f_name)
-    draw.text((pad, pad + swH + 136), str(c.get("alt", ""))[:44], fill=(107, 114, 128), font=f_sub)
+    pool = c.get("pool", "")
+    swatch_label = c.get("pool_name", "")
+    if pool == "palace_384":
+        swatch_label = f"{swatch_label} · {c.get('sub', '')}"
+    elif pool == "felissimo":
+        swatch_label = f"{swatch_label} · {c.get('code', '')}"
+    elif pool in ("theorists", "pantone_coy"):
+        swatch_label = f"{swatch_label} · {c.get('sub', '')}"
+    draw.text((pad + 32, pad + 32), swatch_label, fill=ink, font=f_badge)
+
+    title_y = pad + swH + 46
+    draw.text((pad, title_y), name, fill=(17, 24, 39), font=f_name)
+    alt = str(c.get("alt", "")).strip()
+    if alt:
+        alt_short = alt[:30]
+        ab = draw.textbbox((0, 0), alt_short, font=f_alt)
+        draw.text((W - pad - (ab[2] - ab[0]), title_y + 24), alt_short, fill=(156, 163, 175), font=f_alt)
+
     raw_q = str(c.get("poem") or c.get("desc") or "")
     parts = raw_q.split("——", 1)
     body_txt = parts[0].strip()
     cite_txt = ("—— " + parts[1].strip()) if len(parts) > 1 else ""
-    y = pad + swH + 188
-    draw.text((pad, y), body_txt[:30], fill=(31, 41, 55), font=f_sub)
-    y += 40
-    if len(body_txt) > 30:
-        draw.text((pad, y), body_txt[30:60], fill=(31, 41, 55), font=f_sub)
-        y += 40
+    y = pad + swH + 178
+    draw.text((pad, y), body_txt[:28], fill=(39, 39, 42), font=f_quote)
+    y += 46
+    if len(body_txt) > 28:
+        draw.text((pad, y), body_txt[28:56], fill=(39, 39, 42), font=f_quote)
+        y += 46
     if cite_txt:
-        f_cite = _load_font(24)
-        bbox = draw.textbbox((0, 0), cite_txt[:38], font=f_cite)
-        cw = bbox[2] - bbox[0]
-        draw.text((W - pad - cw, y + 4), cite_txt[:38], fill=(107, 114, 128), font=f_cite)
+        cb = draw.textbbox((0, 0), cite_txt[:38], font=f_cite)
+        draw.text((W - pad - (cb[2] - cb[0]), y + 8), cite_txt[:38], fill=(113, 113, 122), font=f_cite)
 
-    draw.line([pad, H - 156, W - pad, H - 156], fill=(229, 231, 235), width=2)
-    draw.text((pad, H - 124), c["hex"].upper(), fill=(17, 24, 39), font=f_hex)
-    draw.text((pad, H - 76), f"RGB({rgb[0]}, {rgb[1]}, {rgb[2]})", fill=(107, 114, 128), font=f_sub)
-    draw.text((W - pad - 210, H - 76), "Color Atlas ZH", fill=(156, 163, 175), font=f_sub)
+    draw.line([pad, H - 122, W - pad, H - 122], fill=(230, 228, 223), width=2)
+    hx = c["hex"].upper()
+    draw.text((pad, H - 88), hx, fill=(24, 24, 27), font=f_hex)
+    hb = draw.textbbox((0, 0), hx, font=f_hex)
+    draw.text((pad + (hb[2] - hb[0]) + 24, H - 84), f"RGB {rgb[0]}, {rgb[1]}, {rgb[2]}", fill=(156, 163, 175), font=f_rgb)
+    draw.text((W - pad - 175, H - 84), "Color Atlas ZH", fill=(161, 161, 170), font=f_rgb)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
