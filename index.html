@@ -22,6 +22,7 @@
       <button type="button" class="nav-tab" data-tab="palettes" onclick="switchTab('palettes')">🎴 每日与灵感墙</button>
       <button type="button" class="nav-tab" data-tab="generator" onclick="switchTab('generator')">🧩 配色生成</button>
       <button type="button" class="nav-tab" data-tab="lab" onclick="switchTab('lab')">🖼️ 场景试色</button>
+      <button type="button" class="nav-tab" data-tab="cmf" onclick="switchTab('cmf')">🧵 CMF 设计</button>
       <button type="button" class="nav-tab" data-tab="gradients" onclick="switchTab('gradients')">🌈 渐变实验</button>
       <button type="button" class="nav-tab" data-tab="forge" onclick="switchTab('forge')">⚙️ Theme Forge</button>
       <button type="button" class="nav-tab" data-tab="terminal" onclick="switchTab('terminal')">💻 终端配色</button>
@@ -206,6 +207,38 @@
         <div class="mockup-bar"><span>4. 用途卡片与 WCAG 2.1 对比度检验</span><span>AA ≥ 4.5 / AAA ≥ 7.0</span></div>
         <div class="mockup-stage" style="display:block;" id="labContrast"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ======================== 3.5 CMF 设计工坊 ======================== -->
+  <section id="view-cmf" class="view-section">
+    <div class="section-head">
+      <div>
+        <h2>🧵 CMF 设计方案生成器（Color · Material · Finish）</h2>
+        <p>基于当前 5 色方案自动匹配材质、表面工艺、面积占比与程序化纹理小样，一键导出高清 CMF 提案板 PNG 或规格表。</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="ctrl-btn primary" onclick="exportCmfBoardPNG()">📥 导出高清 CMF 提案板 PNG</button>
+        <button type="button" class="ctrl-btn" onclick="copyCmfMarkdown()">📋 复制 CMF 规格表 (MD)</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="toolbar-inline">
+        <select id="cmfDomainSelect" class="ctrl-select" onchange="onCmfDomainChange()">
+          <option value="interior">室内空间（Interior & Architecture）</option>
+          <option value="product">工业产品 / 3C（Industrial & 3C）</option>
+          <option value="packaging">包装与文创（Packaging & Print）</option>
+          <option value="furniture">家居软装（Furniture & Soft Decor）</option>
+        </select>
+        <input type="text" id="cmfTitleInput" class="search-input" style="max-width:340px;" value="东方自然肌理 · 空间 CMF 提案" placeholder="输入提案标题或一句话需求…" oninput="renderCmfPreviewBar()">
+        <button type="button" class="ctrl-btn local-only" style="display:none;color:#065f46;border-color:#a7f3d0;" onclick="runLocalCmfBrief()">🤖 AI 生成方案</button>
+        <button type="button" class="ctrl-btn" onclick="regeneratePalette(true);initCmfFromPalette();renderCmf();">🎲 换一组配色</button>
+        <button type="button" class="ctrl-btn" onclick="initCmfFromPalette();renderCmf();">🔄 重新推荐材质</button>
+      </div>
+
+      <div class="cmf-ratio-bar" id="cmfRatioBar"></div>
+      <div class="cmf-grid" id="cmfGrid"></div>
     </div>
   </section>
 

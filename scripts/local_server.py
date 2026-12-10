@@ -209,6 +209,36 @@ def ai_naming(hex_code, style="felissimo"):
         ]
     return {"items": items, "engine": "local-composer"}
 
+def generate_cmf_brief(brief, domain="interior"):
+    prompt = (
+        f"你是工业与空间 CMF 设计专家。请根据需求「{brief}」（领域：{domain}）生成 5 组 CMF 方案，"
+        '严格返回 JSON 对象：{"slots":[{"role":"...","hex":"#RRGGBB","ratio":55,"material":"...","finish":"...","tex":"plaster|wood|weave|velvet|brushed|matte|terrazzo|ceramic|paper","note":"..."}]}，5项 ratio 之和为 100。'
+    )
+    llm_out = _call_external_llm(prompt)
+    if llm_out:
+        m = re.search(r"\{[\s\S]*\}", llm_out)
+        if m:
+            try:
+                obj = json.loads(m.group(0))
+                if isinstance(obj.get("slots"), list) and len(obj["slots"]) == 5:
+                    return {"slots": obj["slots"], "engine": "llm"}
+            except Exception:
+                pass
+
+    # Offline semantic CMF fallback grounded in our semantic resolver
+    sem = semantic_search(brief)
+    anchor_hex = sem["hex"]
+    return {
+        "engine": "local-semantic",
+        "slots": [
+            {"role": "大面积基底", "hex": "#F5F2EB", "ratio": 55, "material": "微水泥 / 肌理漆", "finish": "哑光手批肌理", "tex": "plaster", "note": f"呼应「{brief}」的轻盈基底"},
+            {"role": "主体材质", "hex": anchor_hex, "ratio": 24, "material": "天然布艺 / 阳极氧化铝", "finish": "低反光柔触哑面", "tex": "velvet" if domain in ("interior", "furniture") else "brushed", "note": f"核心视觉色：{sem['reason']}"},
+            {"role": "辅助材质", "hex": "#C8B69E", "ratio": 11, "material": "天然白橡木 / 藤编", "finish": "开放漆保留木纹", "tex": "weave", "note": "引入自然手作温度与肌理层次"},
+            {"role": "点缀工艺", "hex": "#B85D43", "ratio": 5, "material": "窑变釉瓷 / 拉丝黄铜", "finish": "半哑柔光 / 细拉丝", "tex": "ceramic", "note": "小面积工艺点缀，提升精致度"},
+            {"role": "结构收口", "hex": "#2E2B28", "ratio": 5, "material": "深胡桃木 / 细砂金属", "finish": "木蜡油 / 喷砂哑黑", "tex": "wood", "note": "收束轮廓并稳住整体视觉重心"},
+        ],
+    }
+
 class ThreadingHTTPServer(ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
 
@@ -268,6 +298,12 @@ class AtlasHandler(http.server.SimpleHTTPRequestHandler):
             hx = str(payload.get("hex", "#4E8B73"))
             style = str(payload.get("style", "felissimo"))
             self._send_json(ai_naming(hx, style))
+            return
+
+        if path == "/api/cmf-brief":
+            brief = str(payload.get("brief", "")).strip()
+            domain = str(payload.get("domain", "interior"))
+            self._send_json(generate_cmf_brief(brief, domain))
             return
 
         if path in ("/api/export/ase", "/api/export/aco", "/api/export/figma", "/api/export/cards-zip"):

@@ -449,6 +449,7 @@ function switchTab(tab) {
   if (tab === 'palettes') renderDailyAndWall();
   else if (tab === 'generator') renderGenerator();
   else if (tab === 'lab') renderStyleLab();
+  else if (tab === 'cmf') { if (!cmfItems.length) initCmfFromPalette(); renderCmf(); }
   else if (tab === 'gradients') renderGradients();
   else if (tab === 'forge') renderThemeForge();
   else if (tab === 'terminal') renderTerminal();
@@ -464,6 +465,7 @@ function sendColorTo(id, targetTab) {
   activePalette = generateHarmonyPalette(c, palMode, palPool, locked);
   gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
   forgeAnchorHex = c.hex;
+  cmfItems = [];
   switchTab(targetTab);
   showToast(`已载入「${c.name}」(${c.hex})`);
 }
@@ -912,6 +914,402 @@ function renderStyleLab() {
       </div>
     </div>`;
   }).join('') + `</div>`;
+}
+
+// ======================== Tab 3.5: CMF Design Studio ========================
+const CMF_TEXTURES = [
+  { id: 'plaster', label: '肌理漆 / 微水泥' },
+  { id: 'wood', label: '天然实木纹' },
+  { id: 'weave', label: '藤编 / 织物纹理' },
+  { id: 'velvet', label: '丝绒 / 磨砂绒面' },
+  { id: 'brushed', label: '拉丝阳极金属' },
+  { id: 'matte', label: '喷砂哑光涂层' },
+  { id: 'terrazzo', label: '水磨石 / 岩板' },
+  { id: 'ceramic', label: '柔光釉面陶瓷' },
+  { id: 'paper', label: '特种棉纸 / 压纹' }
+];
+
+const CMF_PRESETS = {
+  interior: {
+    title: '东方自然肌理 · 室内空间 CMF 提案',
+    roles: ['墙面基底', '主体软装', '木作 / 编织', '器物点缀', '结构收边'],
+    ratios: [55, 22, 12, 6, 5],
+    slots: [
+      { material: '微水泥 / 艺术肌理漆', finish: '哑光手批肌理（光泽度 < 5°）', tex: 'plaster', note: '大面积墙顶基底，柔化光线并托举主体色彩' },
+      { material: '高克重丝绒 / 亚麻布艺', finish: '低反光磨毛柔触感', tex: 'velvet', note: '沙发与靠垫主体，赋予空间松弛温润的包裹感' },
+      { material: '天然白橡木 / 藤编', finish: '开放漆保留天然木孔肌理', tex: 'weave', note: '家具与屏风辅材，平衡冷暖并增加手作呼吸感' },
+      { material: '手工窑变釉瓷 / 彩色玻璃', finish: '半哑柔光釉面', tex: 'ceramic', note: '花器、灯具或艺术画点缀，制造视觉焦点' },
+      { material: '深胡桃木 / 哑黑铝型材', finish: '木蜡油哑光 / 细砂阳极氧化', tex: 'wood', note: '门框、踢脚线与桌腿收口，稳住空间重心' }
+    ]
+  },
+  product: {
+    title: '极简消费电子 · 工业产品 CMF 提案',
+    roles: ['主体外壳', '核心特征件', '声学 / 握持区', '按键 / 徽标', '结构底壳'],
+    ratios: [52, 24, 12, 6, 6],
+    slots: [
+      { material: '再生 PC/ABS / 陶瓷感涂层', finish: '细咬花哑光 + AF 防指纹涂层', tex: 'matte', note: '大面积机身壳体，兼顾轻量化与温润手感' },
+      { material: '6063 航空级铝合金', finish: '180# 锆砂喷砂 + 阳极氧化', tex: 'brushed', note: '中框与装饰环主视觉，呈现精密金属质感' },
+      { material: '声学编织网布 / 液态硅胶', finish: '防泼水纳米涂层微织纹', tex: 'weave', note: '触控与握持过渡区，提升亲肤阻尼与辨识度' },
+      { material: '不锈钢 PVD 镀膜件', finish: 'CD 纹高光倒角 / 微拉丝', tex: 'ceramic', note: '电源键、指示环或 Logo 点缀，提升精致度' },
+      { material: '玻璃纤维增强尼龙', finish: '粗哑光防滑蚀纹', tex: 'plaster', note: '底座与功能接口区，耐磨抗刮且视觉沉稳' }
+    ]
+  },
+  packaging: {
+    title: '礼盒与文创 · 印刷包装 CMF 提案',
+    roles: ['盒身主纸', '腰封 / 主视面', '内衬 / 隔断', '工艺点缀', '文字 / 印章'],
+    ratios: [56, 22, 12, 5, 5],
+    slots: [
+      { material: '350g 艺术棉纸 / 再生纸', finish: '无覆膜自然纤维触感', tex: 'paper', note: '天地盖盒身基底，保留纸张温润肌理与环保调性' },
+      { material: '特种充皮纸 / 触感纸', finish: '局部击凸 + 哑光过油', tex: 'velvet', note: '腰封与主视觉区域，强化开箱第一视觉记忆' },
+      { material: '瓦楞环保纸塑 / 植绒内托', finish: '模切压痕哑面', tex: 'weave', note: '内部保护结构，形成细腻的明暗层次对比' },
+      { material: '电化铝箔 / 金属铭牌', finish: '烫哑金 / 局部 UV 浮雕', tex: 'brushed', note: '品牌标识与封口贴，克制提亮礼盒精致感' },
+      { material: '大豆油墨专色印刷', finish: '平网实印 / 凹版压印', tex: 'matte', note: '品名、配料与诗句正文，确保高对比度清晰可读' }
+    ]
+  },
+  furniture: {
+    title: '当代家居软装 · 器物 CMF 提案',
+    roles: ['空间墙地', '核心软包', '木作主体', '金属 / 石材', '深色骨架'],
+    ratios: [54, 24, 12, 5, 5],
+    slots: [
+      { material: '哑光水磨石 / 莱姆石', finish: '荔枝面防滑哑光', tex: 'terrazzo', note: '地面与台面基底，自带天然矿物颗粒层次' },
+      { material: '雪尼尔 / 羊羔绒面料', finish: '防污三防柔软整理', tex: 'velvet', note: '单椅与抱枕主面，柔和光线并增强坐感舒适度' },
+      { material: '北美黑胡桃 / 熏蒸橡木', finish: '哑光天然木蜡油', tex: 'wood', note: '扶手与茶几面板，传递温厚耐久的器物感' },
+      { material: '拉丝黄铜 / 釉面陶艺', finish: '做旧拉丝封釉防氧化', tex: 'brushed', note: '拉手、灯罩与摆件，点亮空间细节光泽' },
+      { material: '碳钢喷塑框架', finish: '细砂纹静电粉末喷涂', tex: 'matte', note: '承重支撑结构，利落勾勒家具几何轮廓' }
+    ]
+  }
+};
+
+let cmfDomain = 'interior';
+let cmfItems = [];
+
+function initCmfFromPalette() {
+  const preset = CMF_PRESETS[cmfDomain] || CMF_PRESETS.interior;
+  const titleEl = document.getElementById('cmfTitleInput');
+  if (titleEl && (!titleEl.dataset.userEdited)) titleEl.value = preset.title;
+  cmfItems = activePalette.map((c, i) => ({
+    color: c,
+    role: preset.roles[i],
+    ratio: preset.ratios[i],
+    material: preset.slots[i].material,
+    finish: preset.slots[i].finish,
+    tex: preset.slots[i].tex,
+    note: preset.slots[i].note
+  }));
+}
+
+function drawProceduralTexture(ctx, x, y, w, h, hex, texType) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+
+  const [r, g, b] = hexToRgb(hex);
+  ctx.fillStyle = hex;
+  ctx.fillRect(x, y, w, h);
+
+  // Deterministic pseudo-random helper
+  let seed = (r * 73856093 ^ g * 19349663 ^ b * 83492791) >>> 0;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  if (texType === 'plaster' || texType === 'matte' || texType === 'paper') {
+    const count = texType === 'matte' ? 900 : 1400;
+    for (let i = 0; i < count; i++) {
+      const px = x + rand() * w, py = y + rand() * h;
+      const sz = texType === 'plaster' ? (1 + rand() * 3.5) : (0.8 + rand() * 1.6);
+      const light = rand() > 0.5;
+      ctx.fillStyle = light ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+      ctx.fillRect(px, py, sz, sz);
+    }
+    if (texType === 'plaster') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 14; i++) {
+        ctx.beginPath();
+        const sx = x + rand() * w, sy = y + rand() * h;
+        ctx.arc(sx, sy, 20 + rand() * 55, rand() * 3, rand() * 3 + 1.4);
+        ctx.stroke();
+      }
+    }
+  } else if (texType === 'wood') {
+    for (let i = 0; i < h; i += 3) {
+      const wave = Math.sin(i * 0.08) * 6;
+      ctx.strokeStyle = (i % 6 === 0) ? 'rgba(0,0,0,0.11)' : 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 1.2 + rand() * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, y + i);
+      ctx.bezierCurveTo(x + w * 0.33, y + i + wave, x + w * 0.66, y + i - wave, x + w, y + i);
+      ctx.stroke();
+    }
+  } else if (texType === 'weave') {
+    const step = 10;
+    for (let gx = x; gx < x + w; gx += step) {
+      for (let gy = y; gy < y + h; gy += step) {
+        const alt = (((gx - x) / step + (gy - y) / step) | 0) % 2 === 0;
+        ctx.fillStyle = alt ? 'rgba(255,255,255,0.11)' : 'rgba(0,0,0,0.11)';
+        if (alt) ctx.fillRect(gx + 1, gy + 2, step - 2, step - 4);
+        else ctx.fillRect(gx + 2, gy + 1, step - 4, step - 2);
+      }
+    }
+  } else if (texType === 'velvet') {
+    const gr = ctx.createRadialGradient(x + w * 0.3, y + h * 0.3, 10, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.85);
+    gr.addColorStop(0, 'rgba(255,255,255,0.18)');
+    gr.addColorStop(0.55, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < 700; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+      ctx.fillRect(x + rand() * w, y + rand() * h, 1.5, 1.5);
+    }
+  } else if (texType === 'brushed') {
+    const gr = ctx.createLinearGradient(x, y, x + w, y + h);
+    gr.addColorStop(0, 'rgba(255,255,255,0.20)');
+    gr.addColorStop(0.45, 'rgba(0,0,0,0.04)');
+    gr.addColorStop(0.6, 'rgba(255,255,255,0.16)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.14)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < h; i += 2) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(x, y + i, w, 1);
+    }
+  } else if (texType === 'terrazzo') {
+    const chips = ['rgba(255,255,255,0.35)', 'rgba(0,0,0,0.18)', 'rgba(180,145,110,0.32)', 'rgba(110,130,120,0.28)'];
+    for (let i = 0; i < 65; i++) {
+      ctx.fillStyle = chips[i % chips.length];
+      ctx.beginPath();
+      const cx = x + rand() * w, cy = y + rand() * h, rad = 3 + rand() * 8;
+      ctx.moveTo(cx + rad, cy);
+      for (let k = 1; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + rand() * 0.4;
+        ctx.lineTo(cx + Math.cos(a) * rad * (0.7 + rand() * 0.5), cy + Math.sin(a) * rad * (0.7 + rand() * 0.5));
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (texType === 'ceramic') {
+    const gr = ctx.createLinearGradient(x, y, x + w * 0.8, y + h);
+    gr.addColorStop(0, 'rgba(255,255,255,0.28)');
+    gr.addColorStop(0.32, 'rgba(255,255,255,0.03)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+}
+
+function renderCmfPreviewBar() {
+  const bar = document.getElementById('cmfRatioBar');
+  if (!bar || !cmfItems.length) return;
+  const total = cmfItems.reduce((s, it) => s + (Number(it.ratio) || 1), 0);
+  bar.innerHTML = cmfItems.map(it => {
+    const pct = ((Number(it.ratio) || 1) / total * 100);
+    return `<div class="cmf-ratio-seg" style="width:${pct.toFixed(1)}%;background:${it.color.hex};color:${bestInk(it.color.hex)};" title="${escHtml(it.role)} ${it.ratio}%">${pct >= 8 ? `${escHtml(it.role)} ${it.ratio}%` : `${it.ratio}%`}</div>`;
+  }).join('');
+}
+
+function renderCmf() {
+  if (!cmfItems.length) initCmfFromPalette();
+  document.getElementById('cmfDomainSelect').value = cmfDomain;
+  renderCmfPreviewBar();
+
+  const grid = document.getElementById('cmfGrid');
+  grid.innerHTML = cmfItems.map((it, idx) => `
+    <div class="cmf-card">
+      <canvas id="cmfTex-${idx}" class="cmf-tex-canvas" width="320" height="200" onclick="copyHex('${it.color.hex}')" title="点击复制 ${it.color.hex}"></canvas>
+      <div class="cmf-card-body">
+        <div class="cmf-role-row">
+          <strong style="font-size:0.88rem;">${escHtml(it.color.name)}</strong>
+          <span style="font-family:Consolas,monospace;font-size:0.75rem;color:var(--muted);">${it.color.hex}</span>
+        </div>
+        <div class="cmf-role-row">
+          <span class="pool-badge pool-${it.color.pool}">${escHtml(it.role)}</span>
+          <label style="font-size:0.73rem;color:var(--muted);">占比 <input type="number" min="1" max="90" value="${it.ratio}" style="width:44px;padding:2px 4px;border:1px solid var(--border);border-radius:5px;font-size:0.74rem;" onchange="updateCmfItem(${idx},'ratio',Number(this.value))">%</label>
+        </div>
+        <div>
+          <span class="cmf-label">材质纹理预览</span>
+          <select class="cmf-field" onchange="updateCmfItem(${idx},'tex',this.value)">
+            ${CMF_TEXTURES.map(t => `<option value="${t.id}" ${t.id===it.tex?'selected':''}>${t.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <span class="cmf-label">M · 材质（Material）</span>
+          <input class="cmf-field" value="${escHtml(it.material)}" onchange="updateCmfItem(${idx},'material',this.value)">
+        </div>
+        <div>
+          <span class="cmf-label">F · 表面工艺（Finish）</span>
+          <input class="cmf-field" value="${escHtml(it.finish)}" onchange="updateCmfItem(${idx},'finish',this.value)">
+        </div>
+        <div>
+          <span class="cmf-label">应用说明</span>
+          <textarea class="cmf-field" rows="2" onchange="updateCmfItem(${idx},'note',this.value)">${escHtml(it.note)}</textarea>
+        </div>
+      </div>
+    </div>`).join('');
+
+  cmfItems.forEach((it, idx) => {
+    const cv = document.getElementById(`cmfTex-${idx}`);
+    if (cv) drawProceduralTexture(cv.getContext('2d'), 0, 0, cv.width, cv.height, it.color.hex, it.tex);
+  });
+}
+
+function updateCmfItem(idx, key, val) {
+  if (!cmfItems[idx]) return;
+  cmfItems[idx][key] = val;
+  if (key === 'ratio') renderCmfPreviewBar();
+  if (key === 'tex') {
+    const cv = document.getElementById(`cmfTex-${idx}`);
+    if (cv) drawProceduralTexture(cv.getContext('2d'), 0, 0, cv.width, cv.height, cmfItems[idx].color.hex, val);
+  }
+}
+
+function onCmfDomainChange() {
+  cmfDomain = document.getElementById('cmfDomainSelect').value;
+  const titleEl = document.getElementById('cmfTitleInput');
+  if (titleEl) delete titleEl.dataset.userEdited;
+  initCmfFromPalette();
+  renderCmf();
+}
+
+function copyCmfMarkdown() {
+  const title = document.getElementById('cmfTitleInput').value.trim() || 'CMF 设计方案';
+  const rows = cmfItems.map(it =>
+    `| ${it.role} (${it.ratio}%) | ${it.color.name} \`${it.color.hex}\` | ${it.material} | ${it.finish} | ${it.note} |`
+  ).join('\n');
+  const md = `# ${title}\n\n| 角色占比 | C · 色彩 | M · 材质 | F · 表面工艺 | 应用说明 |\n| :--- | :--- | :--- | :--- | :--- |\n${rows}\n`;
+  copyText(md, '已复制 CMF 规格表（Markdown）');
+}
+
+function exportCmfBoardPNG() {
+  const W = 1600, H = 1920, pad = 76;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fillRect(0, 0, W, H);
+
+  const title = document.getElementById('cmfTitleInput').value.trim() || 'CMF DESIGN BOARD';
+  ctx.fillStyle = '#18181B';
+  ctx.font = '700 48px "Songti SC","STSong","PingFang SC","Microsoft YaHei",serif';
+  ctx.fillText(title, pad, 108);
+
+  ctx.fillStyle = '#8C857B';
+  ctx.font = '500 22px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText('COLOR · MATERIAL · FINISH  DESIGN SPECIFICATION', pad, 150);
+
+  // Proportion bar
+  const barY = 188, barH = 34, barW = W - pad * 2;
+  const total = cmfItems.reduce((s, it) => s + (Number(it.ratio) || 1), 0);
+  let bx = pad;
+  cmfItems.forEach(it => {
+    const segW = barW * ((Number(it.ratio) || 1) / total);
+    ctx.fillStyle = it.color.hex;
+    ctx.fillRect(bx, barY, segW, barH);
+    bx += segW;
+  });
+
+  // Circular Main Color Palette row
+  ctx.fillStyle = '#27272A';
+  ctx.font = '600 26px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('Main Color Palette / 主要色彩色号板', pad, 286);
+
+  const colW = (W - pad * 2) / 5;
+  cmfItems.forEach((it, i) => {
+    const cx = pad + colW * i + colW / 2;
+    const cy = 408, rad = 82;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = it.color.hex;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#18181B';
+    ctx.font = '700 26px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(it.color.name.slice(0, 8), cx, cy + rad + 42);
+    ctx.fillStyle = '#71717A';
+    ctx.font = '500 20px Consolas,monospace';
+    ctx.fillText(`${it.color.hex}  ·  ${it.ratio}%`, cx, cy + rad + 74);
+    ctx.fillStyle = '#A1A1AA';
+    ctx.font = '400 19px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(it.role, cx, cy + rad + 104);
+  });
+  ctx.textAlign = 'left';
+
+  // Material & Finish Spec Cards
+  ctx.fillStyle = '#27272A';
+  ctx.font = '600 26px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('Material & Finish / 材质肌理与表面工艺', pad, 672);
+
+  let rowY = 708;
+  const rowH = 212;
+  cmfItems.forEach(it => {
+    // Card background
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(pad, rowY, W - pad * 2, rowH - 18);
+    ctx.strokeStyle = '#EAE6DF';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pad, rowY, W - pad * 2, rowH - 18);
+
+    // Procedural material swatch on left
+    drawProceduralTexture(ctx, pad + 20, rowY + 20, 260, rowH - 58, it.color.hex, it.tex);
+
+    // Spec texts on right
+    const tx = pad + 314;
+    ctx.fillStyle = '#18181B';
+    ctx.font = '700 28px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(`${it.role} · ${it.color.name}`, tx, rowY + 54);
+
+    ctx.fillStyle = '#52525B';
+    ctx.font = '500 22px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(`M 材质：${it.material}     F 工艺：${it.finish}`, tx, rowY + 102);
+
+    ctx.fillStyle = '#71717A';
+    ctx.font = '400 21px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(it.note.slice(0, 48), tx, rowY + 148);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = '600 22px Consolas,monospace';
+    ctx.fillText(`${it.color.hex} (${it.ratio}%)`, W - pad - 28, rowY + 54);
+    ctx.textAlign = 'left';
+
+    rowY += rowH;
+  });
+
+  // Footer
+  ctx.fillStyle = '#A8A29E';
+  ctx.font = '500 21px "Segoe UI",sans-serif';
+  ctx.fillText('Generated by Color Atlas ZH · CMF Design Studio', pad, H - 50);
+
+  downloadCanvasPNG(canvas, `CMF_${cmfDomain}_${activePalette[1].hex.slice(1)}.png`);
+  showToast('已导出高清 CMF 提案板 PNG');
+}
+
+async function runLocalCmfBrief() {
+  if (!localApiReady) return;
+  const brief = document.getElementById('cmfTitleInput').value.trim();
+  if (!brief) { showToast('请先输入一句 CMF 需求，如「宋瓷质感蓝牙音箱」'); return; }
+  showToast('正在生成定制 CMF 方案…');
+  try {
+    const res = await fetch('/api/cmf-brief', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ brief, domain: cmfDomain })
+    });
+    const data = await res.json();
+    if (data.slots && data.slots.length === 5) {
+      cmfItems = data.slots.map((sl, i) => {
+        const c = sl.hex ? findNearestInPool(hexToRgb(sl.hex), COLOR_INDEX, new Set()) : activePalette[i];
+        return { color: c, role: sl.role || cmfItems[i].role, ratio: sl.ratio || cmfItems[i].ratio, material: sl.material, finish: sl.finish, tex: sl.tex || 'matte', note: sl.note || '' };
+      });
+      renderCmf();
+      showToast(`已生成定制 CMF 方案（${data.engine}）`);
+    }
+  } catch (e) { showToast('AI CMF 生成失败'); }
 }
 
 // ======================== Tab 4: Gradients ========================

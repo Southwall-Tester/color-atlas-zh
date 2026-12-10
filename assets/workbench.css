@@ -430,6 +430,37 @@ table.match-mode .match-only { display: table-cell; }
   font-family: Consolas, monospace; font-size: 0.7rem; border: 1px solid rgba(0,0,0,0.12);
 }
 
+/* CMF Design View */
+.cmf-ratio-bar {
+  display: flex; height: 28px; border-radius: 9px; overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.08); margin-top: 14px;
+}
+.cmf-ratio-seg {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; font-weight: 700; font-family: Consolas, monospace;
+  white-space: nowrap; overflow: hidden;
+}
+.cmf-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px;
+}
+.cmf-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.cmf-tex-canvas {
+  width: 100%; height: 148px; display: block; cursor: pointer;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.cmf-card-body { padding: 10px 11px; display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; }
+.cmf-role-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.cmf-field {
+  width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 0.78rem; color: var(--text); background: #fafafa; outline: none;
+  font-family: inherit;
+}
+.cmf-field:focus { border-color: var(--accent); background: #fff; }
+.cmf-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; margin-bottom: 2px; display: block; }
+
 /* HD Card Preview Modal */
 .card-modal {
   position: fixed; inset: 0; z-index: 90; display: none;
@@ -455,12 +486,12 @@ table.match-mode .match-only { display: table-cell; }
 #toast.show { opacity: 1; }
 
 @media (max-width: 1024px) {
-  .palette-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .palette-strip, .cmf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-grid, .forge-grid, .term-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .page { padding: 12px 12px 40px; }
-  .palette-strip, .gen-cards { grid-template-columns: 1fr; }
+  .palette-strip, .cmf-grid, .gen-cards { grid-template-columns: 1fr; }
   .daily-hero { grid-template-columns: 1fr; }
   .ansi-grid { grid-template-columns: repeat(4, 1fr); }
   .ctrl-stats { flex: 1 1 100%; width: auto; text-align: left; }
