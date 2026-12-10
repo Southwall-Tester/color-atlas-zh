@@ -47,8 +47,8 @@
     <div class="control-card">
       <div class="ctrl-row">
         <input type="color" id="rgbPicker" class="picker-btn" value="#4E8B73" title="点击选色并跨色池查找相近色" oninput="onPickerChange()">
-        <input type="text" id="searchInput" class="search-input" placeholder="搜色名/拼音/英文，输 HEX/RGB，或描述如「偏灰的浅蓝绿」「莫兰迪灰粉」「太妃奶糖」..." oninput="renderAtlas()">
-        <button type="button" class="ctrl-btn local-only" id="semanticBtn" style="display:none;" onclick="runLocalSemanticSearch()" title="调用本机语义引擎解析抽象意境/电影色调">🧠 意境搜色</button>
+        <input type="text" id="searchInput" class="search-input" placeholder="搜色名/拼音/英文，输 HEX/RGB，或描述如「偏灰的浅蓝绿」「王家卫霓虹绿」..." oninput="renderAtlas()">
+        <button type="button" class="ctrl-btn" id="semanticBtn" onclick="runSmartSemanticSearch()" title="用 AI 或本机引擎解析抽象意境/电影色调">🧠 意境搜色</button>
         <button type="button" class="ctrl-btn" id="photoBtn" onclick="togglePhotoDrawer()">📷 照片取色</button>
         <select id="subSelect" class="ctrl-select" onchange="renderAtlas()"><option value="">全部分类</option></select>
         <button type="button" class="ctrl-btn active" id="viewGridBtn" onclick="setAtlasView('grid')" title="色卡画廊视图">画廊</button>
@@ -97,7 +97,7 @@
             <span id="genSub" style="font-size:0.8rem;color:var(--muted);"></span>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="mini-btn local-only" id="aiNameBtn" style="display:none;color:#065f46;border-color:#a7f3d0;" onclick="runLocalAiNaming()">🤖 AI 现场起名</button>
+            <button type="button" class="mini-btn" id="aiNameBtn" style="color:#065f46;border-color:#a7f3d0;" onclick="runSmartAiNaming()">🤖 AI 现场起名</button>
             <button type="button" class="mini-btn" onclick="refreshGenNames()">🎲 换一批</button>
           </div>
         </div>
@@ -194,6 +194,11 @@
 
     <div class="panel-card" style="padding:11px 14px;">
       <div class="dominant-bar" id="labPaletteChips"></div>
+      <div class="ai-refine-bar" style="margin-top:10px;padding-top:10px;">
+        <input type="text" id="aiLabInput" class="search-input" placeholder="🤖 看着下方网页/PPT/海报直接吐槽微调（如：主按钮太闷了、海报背景再亮一点）…" onkeydown="if(event.key==='Enter')runAiRefine('lab')">
+        <button type="button" class="ctrl-btn primary" id="aiLabBtn" onclick="runAiRefine('lab')">✨ AI 微调场景色</button>
+      </div>
+      <div class="ai-note" id="aiLabNote"></div>
     </div>
 
     <div class="lab-grid">
@@ -283,6 +288,11 @@
       <div class="grad-stage" id="gradStage">
         <code id="gradCssText" style="background:rgba(0,0,0,0.45);color:#fff;padding:6px 10px;border-radius:8px;font-size:0.8rem;"></code>
       </div>
+      <div class="ai-refine-bar">
+        <input type="text" id="aiGradInput" class="search-input" placeholder="🤖 用一句话生成或微调渐变（如：日落海面暖橘过渡到暮蓝、太刺眼了调柔和些）…" onkeydown="if(event.key==='Enter')runAiRefine('gradient')">
+        <button type="button" class="ctrl-btn primary" id="aiGradBtn" onclick="runAiRefine('gradient')">✨ AI 调渐变</button>
+      </div>
+      <div class="ai-note" id="aiGradNote"></div>
       <h3 style="margin:18px 0 6px;font-size:0.95rem;">精选跨色池渐变预设（点击应用）</h3>
       <div class="grad-presets" id="gradPresets"></div>
     </div>
@@ -367,8 +377,15 @@
           <option value="kitty">kitty</option>
         </select>
         <button type="button" class="ctrl-btn" onclick="randomTerminalTheme()">🎲 随机色池主题</button>
+        <button type="button" class="mini-btn" id="termResetBtn" style="display:none;" onclick="resetTermCustom()">恢复默认推导</button>
         <span id="termLabel" style="font-size:0.83rem;color:var(--muted);"></span>
       </div>
+
+      <div class="ai-refine-bar">
+        <input type="text" id="aiTermInput" class="search-input" placeholder="🤖 用一句话微调终端配色（如：太刺眼了改成护眼复古羊皮纸风、做成东京雨夜暗蓝但字要清楚）…" onkeydown="if(event.key==='Enter')runAiRefine('terminal')">
+        <button type="button" class="ctrl-btn primary" id="aiTermBtn" onclick="runAiRefine('terminal')">✨ AI 调终端</button>
+      </div>
+      <div class="ai-note" id="aiTermNote"></div>
 
       <div class="ansi-grid" id="ansiGrid"></div>
       <div class="term-grid">

@@ -1798,6 +1798,7 @@ function saveWallPalette(idx) {
 let termAnchorHex = '#4E8B73';
 let termVariant = 'dark';
 let termFormat = 'wt';
+let customTermTheme = null;
 
 function buildTerminalTheme(hex, variant) {
   const [h, s] = rgbToHsl(...hexToRgb(hex));
@@ -1859,9 +1860,13 @@ function renderTerminal() {
   document.getElementById('termVariant').value = termVariant;
   document.getElementById('termFormat').value = termFormat;
   const nearest = findNearestInPool(hexToRgb(termAnchorHex), COLOR_INDEX, new Set());
-  document.getElementById('termLabel').textContent = `锚点色 ${termAnchorHex}（≈ ${nearest.name} · ${nearest.pool_name}）`;
+  document.getElementById('termLabel').textContent = customTermTheme
+    ? `AI 微调终端主题（基于 ${termAnchorHex} · ${nearest.name}）`
+    : `锚点色 ${termAnchorHex}（≈ ${nearest.name} · ${nearest.pool_name}）`;
+  const rBtn = document.getElementById('termResetBtn');
+  if (rBtn) rBtn.style.display = customTermTheme ? 'inline-block' : 'none';
 
-  const t = buildTerminalTheme(termAnchorHex, termVariant);
+  const t = customTermTheme || buildTerminalTheme(termAnchorHex, termVariant);
   document.getElementById('ansiGrid').innerHTML = t.ansi.map((hex, i) =>
     `<div class="ansi-chip" style="background:${hex};color:${bestInk(hex)}" onclick="copyHex('${hex}')" title="ANSI ${i}: ${hex}">C${i}<br>${hex}</div>`
   ).join('');
@@ -1882,12 +1887,15 @@ function renderTerminal() {
   document.getElementById('termCode').textContent = serializeTerminalConfig(nearest.name, t, termFormat);
 }
 function onTermControlChange() {
+  customTermTheme = null;
   termAnchorHex = document.getElementById('termPicker').value.toUpperCase();
   termVariant = document.getElementById('termVariant').value;
   termFormat = document.getElementById('termFormat').value;
   renderTerminal();
 }
+function resetTermCustom() { customTermTheme = null; aiHistory.terminal = []; renderTerminal(); showToast('已恢复默认终端推导'); }
 function randomTerminalTheme() {
+  customTermTheme = null;
   const c = COLOR_INDEX[Math.floor(Math.random() * COLOR_INDEX.length)];
   termAnchorHex = c.hex;
   renderTerminal();
@@ -1928,7 +1936,7 @@ function loadPaletteFromHash() {
 }
 
 // ======================== Color-Science Diagnostics & AI Refine ========================
-const aiHistory = { palette: [], forge: [], cmf: [] };
+const aiHistory = { palette: [], lab: [], forge: [], cmf: [], gradient: [], terminal: [] };
 
 function diagnosePalette(colors) {
   const hsls = colors.map(c => rgbToHsl(...hexToRgb(c.hex)));
@@ -2099,9 +2107,15 @@ async function callAiJson(systemPrompt, userPrompt) {
 }
 
 async function runAiRefine(target) {
-  const inputId = target === 'palette' ? 'aiPalInput' : (target === 'forge' ? 'aiForgeInput' : 'aiCmfInput');
-  const btnId = target === 'palette' ? 'aiPalBtn' : (target === 'forge' ? 'aiForgeBtn' : 'aiCmfBtn');
-  const noteId = target === 'palette' ? 'aiPalNote' : (target === 'forge' ? 'aiForgeNote' : 'aiCmfNote');
+  const idMap = {
+    palette: ['aiPalInput', 'aiPalBtn', 'aiPalNote'],
+    lab: ['aiLabInput', 'aiLabBtn', 'aiLabNote'],
+    forge: ['aiForgeInput', 'aiForgeBtn', 'aiForgeNote'],
+    cmf: ['aiCmfInput', 'aiCmfBtn', 'aiCmfNote'],
+    gradient: ['aiGradInput', 'aiGradBtn', 'aiGradNote'],
+    terminal: ['aiTermInput', 'aiTermBtn', 'aiTermNote']
+  };
+  const [inputId, btnId, noteId] = idMap[target] || idMap.palette;
   const feedback = document.getElementById(inputId).value.trim();
   if (!feedback) { showToast('请先输入一句你想怎么微调的要求'); return; }
 
@@ -2117,7 +2131,7 @@ async function runAiRefine(target) {
   const critiqueRule = '重要语义规则：请结合下方「色板体检诊断」辨别中文吐槽与目标需求。当用户感叹现状缺点（如“好雾蒙蒙的啊/好蓝啊/太暗了/好脏/太刺眼/太闷”），且体检显示该特征已偏重时，必须往反方向修正（如“好雾蒙蒙的”→去灰提纯、提高清晰度与对比度；“好蓝啊”→大背景退回中性灰、减少蓝色占比）；只有明确说“想要/改成/偏……一点”时才往该方向加强。';
 
   try {
-    if (target === 'palette') {
+    if (target === 'palette' || target === 'lab') {
       const oldPal = activePalette.slice();
       const diag = diagnosePalette(oldPal);
       const cur = oldPal.map((c, i) => ({ role: PAL_ROLES[i], name: c.name, hex: c.hex }));
@@ -2138,15 +2152,49 @@ async function runAiRefine(target) {
         gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
         forgeAnchorHex = activePalette[1].hex;
         cmfItems = [];
-        renderGenerator();
-        aiHistory.palette.push({ q: feedback, a: out.reason || '已更新色板' });
-        if (aiHistory.palette.length > 3) aiHistory.palette.shift();
+        if (target === 'lab') renderStyleLab();
+        else renderGenerator();
+        aiHistory[target].push({ q: feedback, a: out.reason || '已更新色板' });
+        if (aiHistory[target].length > 3) aiHistory[target].shift();
         const noteEl = document.getElementById(noteId);
         if (noteEl) {
           noteEl.style.display = 'block';
           noteEl.textContent = `🤖 AI 调整：${out.reason || '已完成微调'}（平均色差 ΔE ${deShift.toFixed(1)} · ${diagnosePalette(activePalette)}）`;
         }
         showToast('已完成 5 色方案 AI 微调');
+      }
+    } else if (target === 'gradient') {
+      const sys = `你是视觉渐变设计师。${critiqueRule} 严格返回 JSON：{"colors":["#HEX1","#HEX2","#HEX3"],"angle":135,"type":"linear|radial","reason":"一句话说明"}。`;
+      const usr = `当前渐变：colors=${JSON.stringify(gradColors)}, angle=${gradAngle}, type=${gradType}${histText}\n用户反馈：${feedback}`;
+      const out = await callAiJson(sys, usr);
+      if (Array.isArray(out.colors) && out.colors.length >= 2) {
+        gradColors = [out.colors[0], out.colors[1], out.colors[2] || out.colors[1]].map(h => String(h).toUpperCase());
+        if (typeof out.angle === 'number') gradAngle = Math.max(0, Math.min(360, Math.round(out.angle)));
+        if (out.type === 'radial' || out.type === 'linear') gradType = out.type;
+        document.getElementById('gradAngle').value = gradAngle;
+        document.getElementById('gradType').value = gradType;
+        renderGradients();
+        aiHistory.gradient.push({ q: feedback, a: out.reason || '已更新渐变' });
+        if (aiHistory.gradient.length > 3) aiHistory.gradient.shift();
+        const noteEl = document.getElementById(noteId);
+        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整：${out.reason}`; }
+        showToast('已完成渐变 AI 微调');
+      }
+    } else if (target === 'terminal') {
+      const curT = customTermTheme || buildTerminalTheme(termAnchorHex, termVariant);
+      const curRatio = contrastRatio(curT.bg, curT.fg);
+      const sys = `你是资深终端配色设计师。${critiqueRule} 确保终端背景与前景对比度 >= 6:1，护眼清晰。严格返回 JSON：{"bg":"#...","fg":"#...","cursor":"#...","ansi":["#0",...共16个HEX],"reason":"一句话说明"}。`;
+      const usr = `当前终端主题（底/字对比度 ${curRatio.toFixed(1)}:1）：${JSON.stringify(curT)}${histText}\n用户反馈：${feedback}`;
+      const out = await callAiJson(sys, usr);
+      if (out.bg && out.fg && Array.isArray(out.ansi) && out.ansi.length === 16) {
+        if (contrastRatio(out.bg, out.fg) < 4.5) out.fg = bestInk(out.bg);
+        customTermTheme = { bg: out.bg.toUpperCase(), fg: out.fg.toUpperCase(), cursor: (out.cursor || out.ansi[6]).toUpperCase(), ansi: out.ansi.map(x => String(x).toUpperCase()) };
+        renderTerminal();
+        aiHistory.terminal.push({ q: feedback, a: out.reason || '已更新终端配色' });
+        if (aiHistory.terminal.length > 3) aiHistory.terminal.shift();
+        const noteEl = document.getElementById(noteId);
+        if (noteEl && out.reason) { noteEl.style.display = 'block'; noteEl.textContent = `🤖 AI 调整：${out.reason}（底/字对比度 ${contrastRatio(customTermTheme.bg, customTermTheme.fg).toFixed(1)}:1）`; }
+        showToast('已完成终端配色 AI 微调');
       }
     } else if (target === 'forge') {
       const curTokens = customForgeTokens || buildThemeTokens(forgeAnchorHex);
@@ -2218,6 +2266,52 @@ async function detectLocalServer() {
       syncAiButtonState();
     }
   } catch (e) {}
+}
+
+async function runSmartSemanticSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) { showToast('请先输入意境或画面描述，如「王家卫电影里潮湿的霓虹绿」'); return; }
+  if (localApiReady && !(aiCfg.baseUrl && aiCfg.model)) { return runLocalSemanticSearch(); }
+  showToast('AI 正在解析意境色彩…');
+  try {
+    const out = await callAiJson(
+      '你是色彩学家。将中文画面、电影、情绪或文化意象转为最贴切的一个 HEX 色值。严格返回 JSON：{"hex":"#RRGGBB","reason":"15字内中文解读"}。',
+      `描述：${q}`
+    );
+    if (out.hex && /^#[0-9a-fA-F]{6}$/.test(out.hex)) {
+      document.getElementById('searchInput').value = out.hex.toUpperCase();
+      renderAtlas();
+      showToast(`🧠 意境解析：${out.reason || q} → ${out.hex.toUpperCase()}`);
+    }
+  } catch (e) { showToast(e.message || '意境解析失败'); }
+}
+
+async function runSmartAiNaming() {
+  if (!lastTargetRgb) return;
+  if (localApiReady && !(aiCfg.baseUrl && aiCfg.model)) { return runLocalAiNaming(); }
+  const hx = rgbToHex(...lastTargetRgb);
+  showToast('AI 正在现场原创色名…');
+  try {
+    const style = activePool === 'chinese' || activePool === 'palace_384' ? '中国古典诗词风' : '芬理希梦500色铅笔风（2-4字简名 + 8-15字带画面感的长名）';
+    const out = await callAiJson(
+      `你是色名文案总监。为指定 HEX 原创 6 组中文色名（风格：${style}）。严格返回 JSON：{"items":[{"short":"...","long":"...","tag":"..."}]}。`,
+      `目标色：${hx}`
+    );
+    if (Array.isArray(out.items) && out.items.length) {
+      document.getElementById('genTitle').textContent = '🤖 AI 现场原创色名';
+      document.getElementById('genCards').innerHTML = out.items.slice(0, 6).map(it => {
+        const copyVal = `${it.short}｜${it.long}（${hx}）`;
+        return `<div class="gen-card" onclick="copyText('${escHtml(copyVal)}', '已复制：${escHtml(it.short)}')">
+          <div class="gen-dot" style="background:${hx}"></div>
+          <div>
+            <div class="gen-short">${escHtml(it.short)} <span class="gen-tag">${escHtml(it.tag || '原创')}</span></div>
+            <div class="gen-long">${escHtml(it.long)}</div>
+          </div>
+        </div>`;
+      }).join('');
+      showToast(`已原创 ${out.items.length} 组色名`);
+    }
+  } catch (e) { showToast(e.message || 'AI 起名失败'); }
 }
 
 async function runLocalSemanticSearch() {
