@@ -126,8 +126,11 @@ def render_card_png_bytes(c):
         draw.text((pad, y), body_txt[30:60], fill=(31, 41, 55), font=f_sub)
         y += 40
     if cite_txt:
-        draw.text((pad, y + 4), cite_txt[:40], fill=(107, 114, 128), font=_load_font(24))
-        y += 38
+        f_cite = _load_font(24)
+        bbox = draw.textbbox((0, 0), cite_txt[:38], font=f_cite)
+        cw = bbox[2] - bbox[0]
+        draw.text((W - pad - cw, y + 4), cite_txt[:38], fill=(107, 114, 128), font=f_cite)
+        y += 40
     if c.get("poem") and c.get("desc") and c["desc"] != c["poem"]:
         draw.text((pad, y + 4), str(c["desc"])[:44], fill=(156, 163, 175), font=_load_font(22))
 

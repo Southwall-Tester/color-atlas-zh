@@ -1187,8 +1187,10 @@ function renderColorCardCanvas(c) {
   if (citeText) {
     ctx.fillStyle = '#6B7280';
     ctx.font = '400 24px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillText(citeText.slice(0, 40), pad, y + 6);
-    y += 40;
+    ctx.textAlign = 'right';
+    ctx.fillText(citeText.slice(0, 38), W - pad, y + 6);
+    ctx.textAlign = 'left';
+    y += 42;
   }
   if (c.poem && c.desc && c.desc !== c.poem) {
     ctx.fillStyle = '#9CA3AF';
