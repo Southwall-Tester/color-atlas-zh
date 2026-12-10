@@ -446,10 +446,12 @@ function switchTab(tab) {
   activeTab = tab;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === 'view-' + tab));
-  if (tab === 'generator') renderGenerator();
+  if (tab === 'palettes') renderDailyAndWall();
+  else if (tab === 'generator') renderGenerator();
   else if (tab === 'lab') renderStyleLab();
   else if (tab === 'gradients') renderGradients();
   else if (tab === 'forge') renderThemeForge();
+  else if (tab === 'terminal') renderTerminal();
   else if (tab === 'favorites') renderFavorites();
 }
 
@@ -488,9 +490,10 @@ function initPools() {
   bar.innerHTML = allBtn + poolBtns;
 
   const genPoolSel = document.getElementById('genPoolSelect');
-  if (genPoolSel) {
-    genPoolSel.innerHTML = '<option value="ALL">全部 12 大色池混搭</option>' + POOLS.map(p => `<option value="${p.id}">仅限：${escHtml(p.name)} (${p.count})</option>`).join('');
-  }
+  const poolOpts = '<option value="ALL">全部 12 大色池混搭</option>' + POOLS.map(p => `<option value="${p.id}">仅限：${escHtml(p.name)} (${p.count})</option>`).join('');
+  if (genPoolSel) genPoolSel.innerHTML = poolOpts;
+  const wallPoolSel = document.getElementById('wallPoolSelect');
+  if (wallPoolSel) wallPoolSel.innerHTML = poolOpts;
   rebuildSubSelect();
 }
 
@@ -588,6 +591,7 @@ function renderRowsSlice() {
           <td class="col-actions">
             <button class="act-btn" onclick="sendColorTo('${c.id}','generator')" title="以此色生成5色配色">配色</button>
             <button class="act-btn" onclick="sendColorTo('${c.id}','lab')" title="放进网页/PPT/海报试色">试色</button>
+            <button class="act-btn" onclick="exportColorCardPNG('${c.id}')" title="导出高清色卡 PNG">存图</button>
             <button class="act-btn ${isFav?'faved':''}" onclick="toggleFavColor('${c.id}')" title="收藏">${isFav?'★':'☆'}</button>
           </td>
         </tr>`;
@@ -615,7 +619,7 @@ function renderRowsSlice() {
             <div class="color-card-actions">
               <button class="act-btn" onclick="sendColorTo('${c.id}','generator')">🧩 配色</button>
               <button class="act-btn" onclick="sendColorTo('${c.id}','lab')">🖼️ 试色</button>
-              <button class="act-btn" onclick="sendColorTo('${c.id}','forge')">⚙️ Token</button>
+              <button class="act-btn" onclick="exportColorCardPNG('${c.id}')">📥 存图</button>
               <button class="act-btn ${isFav?'faved':''}" onclick="toggleFavColor('${c.id}')">${isFav?'★':'☆'}</button>
             </div>
           </div>
@@ -1113,6 +1117,299 @@ function removeFavPalette(idx) {
 function exportFavoritesJSON() {
   const txt = JSON.stringify(favStore, null, 2);
   copyText(txt, '已复制全部收藏数据 JSON');
+}
+
+// ======================== HD PNG Card Exporter ========================
+function downloadCanvasPNG(canvas, filename) {
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+function exportColorCardPNG(id) {
+  const c = COLOR_BY_ID.get(id);
+  if (!c) return;
+  const W = 1080, H = 1440;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Paper frame
+  ctx.fillStyle = '#FAFAF8';
+  ctx.fillRect(0, 0, W, H);
+
+  // Main color swatch block
+  const pad = 64, swH = 880;
+  ctx.fillStyle = c.hex;
+  ctx.fillRect(pad, pad, W - pad * 2, swH);
+
+  // Subtle badge inside swatch
+  const ink = bestInk(c.hex);
+  ctx.fillStyle = ink === '#FFFFFF' ? 'rgba(255,255,255,0.86)' : 'rgba(17,24,39,0.78)';
+  ctx.font = '600 28px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(`${c.pool_name} · ${c.sub || c.code}`, pad + 36, pad + 64);
+
+  // Color Name
+  ctx.fillStyle = '#111827';
+  ctx.font = '700 72px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(c.name, pad, pad + swH + 110);
+
+  // Alt / Pinyin
+  ctx.fillStyle = '#6B7280';
+  ctx.font = '500 30px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText((c.alt || '').slice(0, 42), pad, pad + swH + 162);
+
+  // Description (wrapped to 2 lines max)
+  ctx.fillStyle = '#374151';
+  ctx.font = '400 28px "PingFang SC","Microsoft YaHei",sans-serif';
+  const desc = c.desc || '';
+  ctx.fillText(desc.slice(0, 32), pad, pad + swH + 225);
+  if (desc.length > 32) ctx.fillText(desc.slice(32, 64), pad, pad + swH + 266);
+
+  // Divider
+  ctx.fillStyle = '#E5E7EB';
+  ctx.fillRect(pad, H - 170, W - pad * 2, 2);
+
+  // Technical footer
+  ctx.fillStyle = '#111827';
+  ctx.font = '700 32px Consolas,Monaco,monospace';
+  ctx.fillText(c.hex, pad, H - 108);
+  ctx.fillStyle = '#6B7280';
+  ctx.font = '400 26px Consolas,Monaco,monospace';
+  ctx.fillText(`RGB(${c.rgb.join(', ')})   ${rgbToOklch(c.rgb[0], c.rgb[1], c.rgb[2])}`, pad, H - 64);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#9CA3AF';
+  ctx.font = '600 24px "Segoe UI",sans-serif';
+  ctx.fillText('Color Atlas ZH', W - pad, H - 64);
+
+  downloadCanvasPNG(canvas, `${c.name}_${c.hex.slice(1)}.png`);
+  showToast(`已导出高清色卡：${c.name}_${c.hex.slice(1)}.png`);
+}
+
+function exportPalettePNG() {
+  const W = 1600, H = 900;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+
+  const colW = W / 5;
+  activePalette.forEach((c, i) => {
+    const x = i * colW;
+    ctx.fillStyle = c.hex;
+    ctx.fillRect(x, 0, colW, 690);
+    ctx.fillStyle = '#111827';
+    ctx.font = '700 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(c.name.slice(0, 10), x + 26, 748);
+    ctx.fillStyle = '#4B5563';
+    ctx.font = '600 24px Consolas,monospace';
+    ctx.fillText(c.hex, x + 26, 792);
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = '400 20px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(c.pool_name, x + 26, 832);
+  });
+  downloadCanvasPNG(canvas, `palette_${activePalette[1].name}_${activePalette[1].hex.slice(1)}.png`);
+  showToast('已导出 5 色高清色板 PNG');
+}
+
+// ======================== Tab 1.5: Daily Color & Palette Wall ========================
+let wallPalettes = [];
+
+function getDailyColor() {
+  const d = new Date();
+  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const idx = ((seed * 2654435761) >>> 0) % COLOR_INDEX.length;
+  return { color: COLOR_INDEX[idx], dateStr: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
+}
+
+function renderDailyAndWall() {
+  const { color, dateStr } = getDailyColor();
+  const dailyPal = generateHarmonyPalette(color, 'analogous', 'ALL', null);
+  const ink = bestInk(color.hex);
+  document.getElementById('dailyHero').innerHTML = `
+    <div class="daily-swatch" style="background:${color.hex};color:${ink}">
+      <span style="font-size:0.74rem;font-weight:700;opacity:0.86;">今日一色 · ${dateStr}</span>
+      <span style="font-family:Consolas,monospace;font-size:0.88rem;font-weight:700;">${color.hex}</span>
+    </div>
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;font-size:1.45rem;">${escHtml(color.name)}</h3>
+        <span class="pool-badge pool-${color.pool}">${escHtml(color.pool_name)}</span>
+        <span style="font-size:0.82rem;color:var(--muted);">${escHtml(color.alt)}</span>
+      </div>
+      <p style="margin:6px 0 12px;font-size:0.86rem;color:var(--subtext);">${escHtml(color.desc)}</p>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+        <span style="font-size:0.78rem;color:var(--muted);">今日推荐 5 色：</span>
+        ${dailyPal.map(x => `<span class="dom-chip" onclick="copyHex('${x.hex}')"><span class="dom-dot" style="background:${x.hex}"></span>${escHtml(x.name)}</span>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="ctrl-btn primary" onclick="sendColorTo('${color.id}','lab')">🖼️ 放进场景试色</button>
+        <button class="ctrl-btn" onclick="sendColorTo('${color.id}','generator')">🧩 调整配色</button>
+        <button class="ctrl-btn" onclick="exportColorCardPNG('${color.id}')">📥 导出今日色卡 PNG</button>
+      </div>
+    </div>`;
+  if (!wallPalettes.length) refreshPaletteWall();
+}
+
+function refreshPaletteWall() {
+  const poolId = document.getElementById('wallPoolSelect').value || 'ALL';
+  const modeSel = document.getElementById('wallModeSelect').value || 'ALL';
+  const modes = modeSel === 'ALL' ? ['analogous','complementary','split','triadic','morandi','warmcool'] : [modeSel];
+  const modeNames = { analogous:'邻近', complementary:'互补', split:'分裂互补', triadic:'三角', morandi:'莫兰迪', warmcool:'冷暖' };
+  const list = poolId === 'ALL' ? COLOR_INDEX : COLOR_INDEX.filter(c => c.pool === poolId);
+  const src = list.length ? list : COLOR_INDEX;
+
+  wallPalettes = [];
+  for (let i = 0; i < 12; i++) {
+    const anchor = src[Math.floor(Math.random() * src.length)];
+    const mode = modes[i % modes.length];
+    const pal = generateHarmonyPalette(anchor, mode, poolId, null);
+    wallPalettes.push({ title: `${anchor.name} · ${modeNames[mode] || mode}`, mode, colors: pal });
+  }
+  document.getElementById('paletteWall').innerHTML = wallPalettes.map((wp, idx) => `
+    <div class="wall-card">
+      <div class="wall-swatches" onclick="loadWallPalette(${idx}, 'lab')" title="点击载入场景试色">
+        ${wp.colors.map(c => `<div style="background:${c.hex}" title="${escHtml(c.name)} ${c.hex}"></div>`).join('')}
+      </div>
+      <div class="wall-meta">
+        <div>
+          <div style="font-weight:700;font-size:0.86rem;">${escHtml(wp.title)}</div>
+          <div style="font-size:0.72rem;color:var(--muted);font-family:Consolas,monospace;">${wp.colors.map(c => c.hex).join(' ')}</div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="act-btn" onclick="loadWallPalette(${idx}, 'lab')">试色</button>
+          <button class="act-btn" onclick="saveWallPalette(${idx})">⭐</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function loadWallPalette(idx, targetTab) {
+  const wp = wallPalettes[idx];
+  if (!wp) return;
+  activePalette = wp.colors.slice();
+  palAnchor = wp.colors[1];
+  gradColors = [wp.colors[1].hex, wp.colors[2].hex, wp.colors[3].hex];
+  forgeAnchorHex = wp.colors[1].hex;
+  switchTab(targetTab || 'lab');
+  showToast(`已载入灵感色板「${wp.title}」`);
+}
+
+function saveWallPalette(idx) {
+  const wp = wallPalettes[idx];
+  if (!wp) return;
+  favStore.palettes.unshift({
+    id: 'pal-' + Date.now() + '-' + idx,
+    name: wp.title,
+    colors: wp.colors.map(c => ({ id: c.id, name: c.name, hex: c.hex, pool_name: c.pool_name }))
+  });
+  saveFavs();
+  showToast(`已收藏「${wp.title}」`);
+}
+
+// ======================== Tab 5.5: Terminal Themes ========================
+let termAnchorHex = '#4E8B73';
+let termVariant = 'dark';
+let termFormat = 'wt';
+
+function buildTerminalTheme(hex, variant) {
+  const [h, s] = rgbToHsl(...hexToRgb(hex));
+  const isDark = variant === 'dark';
+  const bg = rgbToHex(...hslToRgb(h, Math.min(26, s * 0.35), isDark ? 9 : 97));
+  const fg = rgbToHex(...hslToRgb(h, Math.min(14, s * 0.2), isDark ? 90 : 15));
+  const cursor = hex.toUpperCase();
+  const L1 = isDark ? 62 : 40;
+  const L2 = isDark ? 74 : 48;
+  const S1 = isDark ? 68 : 72;
+  const ansi = [
+    rgbToHex(...hslToRgb(h, 16, isDark ? 18 : 22)),
+    rgbToHex(...hslToRgb(355, S1, L1)),
+    rgbToHex(...hslToRgb(145, S1 - 8, L1)),
+    rgbToHex(...hslToRgb(42, S1 + 4, L1)),
+    rgbToHex(...hslToRgb(215, S1, L1)),
+    rgbToHex(...hslToRgb(285, S1 - 6, L1)),
+    rgbToHex(...hslToRgb(182, S1 - 4, L1)),
+    rgbToHex(...hslToRgb(h, 12, isDark ? 82 : 42)),
+    rgbToHex(...hslToRgb(h, 14, isDark ? 42 : 55)),
+    rgbToHex(...hslToRgb(355, S1 + 10, L2)),
+    rgbToHex(...hslToRgb(145, S1, L2)),
+    rgbToHex(...hslToRgb(42, S1 + 10, L2)),
+    rgbToHex(...hslToRgb(215, S1 + 8, L2)),
+    rgbToHex(...hslToRgb(285, S1 + 4, L2)),
+    rgbToHex(...hslToRgb(182, S1 + 6, L2)),
+    rgbToHex(...hslToRgb(h, 10, isDark ? 96 : 10))
+  ];
+  // Inject anchor hue into accent cyan/green slot for signature feel
+  ansi[6] = rgbToHex(...hslToRgb(h, Math.max(48, s), L1));
+  ansi[14] = rgbToHex(...hslToRgb(h, Math.max(54, s), L2));
+  return { bg, fg, cursor, ansi };
+}
+
+function serializeTerminalConfig(name, t, fmt) {
+  if (fmt === 'ghostty') {
+    return `# Ghostty Theme · ${name}\nbackground = ${t.bg}\nforeground = ${t.fg}\ncursor-color = ${t.cursor}\n` +
+      t.ansi.map((c, i) => `palette = ${i}=${c}`).join('\n');
+  }
+  if (fmt === 'alacritty') {
+    return `# Alacritty Theme · ${name}\n[colors.primary]\nbackground = "${t.bg}"\nforeground = "${t.fg}"\n\n[colors.normal]\nblack = "${t.ansi[0]}"\nred = "${t.ansi[1]}"\ngreen = "${t.ansi[2]}"\nyellow = "${t.ansi[3]}"\nblue = "${t.ansi[4]}"\nmagenta = "${t.ansi[5]}"\ncyan = "${t.ansi[6]}"\nwhite = "${t.ansi[7]}"\n\n[colors.bright]\nblack = "${t.ansi[8]}"\nred = "${t.ansi[9]}"\ngreen = "${t.ansi[10]}"\nyellow = "${t.ansi[11]}"\nblue = "${t.ansi[12]}"\nmagenta = "${t.ansi[13]}"\ncyan = "${t.ansi[14]}"\nwhite = "${t.ansi[15]}"`;
+  }
+  if (fmt === 'kitty') {
+    return `# kitty Theme · ${name}\nbackground ${t.bg}\nforeground ${t.fg}\ncursor ${t.cursor}\n` +
+      t.ansi.map((c, i) => `color${i} ${c}`).join('\n');
+  }
+  return JSON.stringify({
+    name: `Color Atlas - ${name}`,
+    background: t.bg, foreground: t.fg, cursorColor: t.cursor, selectionBackground: t.ansi[8],
+    black: t.ansi[0], red: t.ansi[1], green: t.ansi[2], yellow: t.ansi[3],
+    blue: t.ansi[4], purple: t.ansi[5], cyan: t.ansi[6], white: t.ansi[7],
+    brightBlack: t.ansi[8], brightRed: t.ansi[9], brightGreen: t.ansi[10], brightYellow: t.ansi[11],
+    brightBlue: t.ansi[12], brightPurple: t.ansi[13], brightCyan: t.ansi[14], brightWhite: t.ansi[15]
+  }, null, 2);
+}
+
+function renderTerminal() {
+  document.getElementById('termPicker').value = termAnchorHex.toLowerCase();
+  document.getElementById('termVariant').value = termVariant;
+  document.getElementById('termFormat').value = termFormat;
+  const nearest = findNearestInPool(hexToRgb(termAnchorHex), COLOR_INDEX, new Set());
+  document.getElementById('termLabel').textContent = `锚点色 ${termAnchorHex}（≈ ${nearest.name} · ${nearest.pool_name}）`;
+
+  const t = buildTerminalTheme(termAnchorHex, termVariant);
+  document.getElementById('ansiGrid').innerHTML = t.ansi.map((hex, i) =>
+    `<div class="ansi-chip" style="background:${hex};color:${bestInk(hex)}" onclick="copyHex('${hex}')" title="ANSI ${i}: ${hex}">C${i}<br>${hex}</div>`
+  ).join('');
+
+  document.getElementById('termPreview').innerHTML = `
+    <div class="term-titlebar" style="background:${t.ansi[0]};color:${t.fg};">
+      <div class="term-dots"><span style="background:${t.ansi[1]}"></span><span style="background:${t.ansi[3]}"></span><span style="background:${t.ansi[2]}"></span></div>
+      <span>zsh — ${escHtml(nearest.name)} (${termVariant})</span>
+      <span>16 ANSI</span>
+    </div>
+    <div class="term-body" style="background:${t.bg};color:${t.fg};"><span style="color:${t.ansi[6]};font-weight:700;">➜</span> <span style="color:${t.ansi[4]};font-weight:700;">~/color-atlas-zh</span> <span style="color:${t.ansi[5]};">git:(main)</span> <span style="color:${t.fg};">python scripts/color_cli.py ${termAnchorHex}</span>
+<span style="color:${t.ansi[2]};">✓ Matched 1,774 colors across 12 pools (CIEDE2000)</span>
+  <span style="color:${t.ansi[14]};">#1</span>  <span style="color:${t.ansi[11]};">${escHtml(nearest.hex)}</span>  <span style="color:${t.fg};font-weight:700;">${escHtml(nearest.name)}</span>  <span style="color:${t.ansi[8]};">[${escHtml(nearest.pool_name)}]</span>
+  <span style="color:${t.ansi[10]};">OK</span>  WCAG Contrast: <span style="color:${t.ansi[12]};">${contrastRatio(t.bg, t.fg).toFixed(2)}:1</span>  Cursor: <span style="background:${t.cursor};color:${bestInk(t.cursor)};padding:0 4px;">${t.cursor}</span>
+  <span style="color:${t.ansi[1]};">ERR</span> <span style="color:${t.ansi[9]};">Sample error highlight</span>   <span style="color:${t.ansi[3]};">WARN</span> <span style="color:${t.ansi[13]};">Sample badge</span>
+<span style="color:${t.ansi[6]};font-weight:700;">➜</span> <span style="color:${t.ansi[4]};">~/color-atlas-zh</span> <span style="display:inline-block;width:8px;height:14px;background:${t.cursor};vertical-align:middle;"></span></div>`;
+
+  document.getElementById('termCode').textContent = serializeTerminalConfig(nearest.name, t, termFormat);
+}
+function onTermControlChange() {
+  termAnchorHex = document.getElementById('termPicker').value.toUpperCase();
+  termVariant = document.getElementById('termVariant').value;
+  termFormat = document.getElementById('termFormat').value;
+  renderTerminal();
+}
+function randomTerminalTheme() {
+  const c = COLOR_INDEX[Math.floor(Math.random() * COLOR_INDEX.length)];
+  termAnchorHex = c.hex;
+  renderTerminal();
+}
+function copyTerminalConfig() {
+  copyText(document.getElementById('termCode').textContent, `已复制 ${termFormat} 终端配置`);
 }
 
 // ======================== Local Photo Picker ========================

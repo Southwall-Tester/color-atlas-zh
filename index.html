@@ -19,10 +19,12 @@
 
     <nav class="nav-tabs" aria-label="工作台导航">
       <button type="button" class="nav-tab active" data-tab="atlas" onclick="switchTab('atlas')">🎨 色卡图鉴</button>
+      <button type="button" class="nav-tab" data-tab="palettes" onclick="switchTab('palettes')">🎴 每日与灵感墙</button>
       <button type="button" class="nav-tab" data-tab="generator" onclick="switchTab('generator')">🧩 配色生成</button>
       <button type="button" class="nav-tab" data-tab="lab" onclick="switchTab('lab')">🖼️ 场景试色</button>
       <button type="button" class="nav-tab" data-tab="gradients" onclick="switchTab('gradients')">🌈 渐变实验</button>
       <button type="button" class="nav-tab" data-tab="forge" onclick="switchTab('forge')">⚙️ Theme Forge</button>
+      <button type="button" class="nav-tab" data-tab="terminal" onclick="switchTab('terminal')">💻 终端配色</button>
       <button type="button" class="nav-tab" data-tab="favorites" onclick="switchTab('favorites')">⭐ 收藏夹 <span class="nav-badge" id="favBadge">0</span></button>
     </nav>
 
@@ -151,6 +153,7 @@
         </select>
         <select id="genPoolSelect" class="ctrl-select" onchange="onGenControlsChange()"></select>
         <button type="button" class="ctrl-btn primary" onclick="regeneratePalette(true)">🎲 随机换一组（Space）</button>
+        <button type="button" class="ctrl-btn" onclick="exportPalettePNG()">🖼️ 导出色板 PNG</button>
         <button type="button" class="ctrl-btn" onclick="copyPaletteCSS()">复制 CSS 变量</button>
         <button type="button" class="ctrl-btn" onclick="copyPaletteJSON()">复制 JSON</button>
       </div>
@@ -248,6 +251,70 @@
       </div>
       <div class="forge-grid" id="forgeGrid"></div>
       <pre class="code-box" id="forgeCode"></pre>
+    </div>
+  </section>
+
+  <!-- ======================== 1.5 每日一色与配色灵感墙 ======================== -->
+  <section id="view-palettes" class="view-section">
+    <div class="section-head">
+      <div>
+        <h2>🎴 今日一色 & 跨色池配色灵感墙</h2>
+        <p>每天按日期推荐一抹东方/经典色彩，并按色池与和谐算法批量生成可一键收藏、试色或导出高清 PNG 的灵感色板。</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="wallPoolSelect" class="ctrl-select" onchange="refreshPaletteWall()"></select>
+        <select id="wallModeSelect" class="ctrl-select" onchange="refreshPaletteWall()">
+          <option value="ALL">全部和谐关系</option>
+          <option value="analogous">邻近色</option>
+          <option value="complementary">互补色</option>
+          <option value="split">分裂互补</option>
+          <option value="triadic">三角配色</option>
+          <option value="morandi">莫兰迪灰调</option>
+          <option value="warmcool">冷暖对比</option>
+        </select>
+        <button type="button" class="ctrl-btn primary" onclick="refreshPaletteWall()">🎲 换一批灵感墙</button>
+      </div>
+    </div>
+
+    <div class="daily-hero" id="dailyHero"></div>
+    <div class="pal-wall" id="paletteWall"></div>
+  </section>
+
+  <!-- ======================== 5.5 终端配色 ======================== -->
+  <section id="view-terminal" class="view-section">
+    <div class="section-head">
+      <div>
+        <h2>💻 16 色终端配色工坊（Terminal Themes）</h2>
+        <p>以任意色池锚点色推导高可读性 16 色 ANSI 终端主题，一键导出 <strong>Windows Terminal / Ghostty / Alacritty / kitty</strong> 配置。</p>
+      </div>
+      <button type="button" class="ctrl-btn primary" onclick="copyTerminalConfig()">📋 复制终端配置</button>
+    </div>
+
+    <div class="panel-card">
+      <div class="toolbar-inline">
+        <label style="font-size:0.83rem;color:var(--subtext);display:inline-flex;align-items:center;gap:6px;">
+          主色调
+          <input type="color" id="termPicker" class="picker-btn" value="#4E8B73" oninput="onTermControlChange()">
+        </label>
+        <select id="termVariant" class="ctrl-select" onchange="onTermControlChange()">
+          <option value="dark">深色终端底（Dark）</option>
+          <option value="light">浅色终端底（Light）</option>
+        </select>
+        <select id="termFormat" class="ctrl-select" onchange="onTermControlChange()">
+          <option value="wt">Windows Terminal (JSON)</option>
+          <option value="ghostty">Ghostty</option>
+          <option value="alacritty">Alacritty (TOML)</option>
+          <option value="kitty">kitty</option>
+        </select>
+        <button type="button" class="ctrl-btn" onclick="randomTerminalTheme()">🎲 随机色池主题</button>
+        <span id="termLabel" style="font-size:0.83rem;color:var(--muted);"></span>
+      </div>
+
+      <div class="ansi-grid" id="ansiGrid"></div>
+      <div class="term-grid">
+        <div class="term-window" id="termPreview"></div>
+        <pre class="code-box" id="termCode" style="margin:0;max-height:360px;"></pre>
+      </div>
     </div>
   </section>
 

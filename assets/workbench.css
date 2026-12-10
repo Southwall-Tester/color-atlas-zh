@@ -388,6 +388,46 @@ table.match-mode .match-only { display: table-cell; }
 .fav-pal-swatches div { flex: 1; }
 .fav-pal-body { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
+/* Palettes & Daily View */
+.daily-hero {
+  border-radius: 14px; padding: 22px; display: grid; grid-template-columns: 180px 1fr;
+  gap: 20px; align-items: center; border: 1px solid var(--border); background: #fff; margin-bottom: 16px;
+}
+.daily-swatch {
+  height: 160px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.1);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 12px;
+}
+.pal-wall {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 14px;
+}
+.wall-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  display: flex; flex-direction: column; transition: transform 0.14s, box-shadow 0.14s;
+}
+.wall-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+.wall-swatches { display: flex; height: 84px; cursor: pointer; }
+.wall-swatches div { flex: 1; position: relative; }
+.wall-meta { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* Terminal View */
+.term-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; margin-top: 14px; }
+.term-window {
+  border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,0,0,0.14);
+  font-family: Consolas, Monaco, "Cascadia Code", monospace; font-size: 0.82rem; line-height: 1.6;
+}
+.term-titlebar {
+  padding: 9px 14px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid rgba(128,128,128,0.2); font-size: 0.76rem;
+}
+.term-dots { display: flex; gap: 6px; }
+.term-dots span { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.term-body { padding: 16px; min-height: 290px; white-space: pre-wrap; }
+.ansi-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 12px; }
+.ansi-chip {
+  border-radius: 7px; padding: 6px 4px; text-align: center; cursor: pointer;
+  font-family: Consolas, monospace; font-size: 0.7rem; border: 1px solid rgba(0,0,0,0.12);
+}
+
 #toast {
   position: fixed; bottom: 24px; right: 24px; background: #111827; color: #fff;
   padding: 10px 16px; border-radius: 8px; font-size: 0.85rem;
@@ -397,10 +437,12 @@ table.match-mode .match-only { display: table-cell; }
 
 @media (max-width: 1024px) {
   .palette-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lab-grid, .forge-grid { grid-template-columns: 1fr; }
+  .lab-grid, .forge-grid, .term-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .page { padding: 12px 12px 40px; }
   .palette-strip, .gen-cards { grid-template-columns: 1fr; }
+  .daily-hero { grid-template-columns: 1fr; }
+  .ansi-grid { grid-template-columns: repeat(4, 1fr); }
   .ctrl-stats { flex: 1 1 100%; width: auto; text-align: left; }
 }
