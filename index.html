@@ -188,7 +188,7 @@
     <div class="section-head">
       <div>
         <h2>🖼️ 场景试色工坊</h2>
-        <p>把当前 5 色方案直接放进网页、PPT、封面试色和 WCAG 2.1 可读性矩阵中检验落地效果。</p>
+        <p>把当前 5 色方案直接放进网页、PPT、封面试色和 WCAG 2.1 可读性矩阵中检验落地效果。<strong>左键点击下方色片微调 · 右键复制色号</strong>。</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="ctrl-btn" onclick="rotateLabRoles()">🔄 轮换浅色 / 纯白 / 深色底</button>
@@ -268,7 +268,7 @@
     <div class="section-head">
       <div>
         <h2>🌈 渐变工坊</h2>
-        <p>用色池真实色彩组合三段渐变，支持线性/径向切换、角度调节、AI 微调与一键复制 CSS。</p>
+        <p>用色池真实色彩组合三段渐变，支持线性/径向切换、角度调节、AI 微调与一键复制 CSS。<strong>左键点击色块调色 · 右键复制色号</strong>。</p>
       </div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="ctrl-btn" onclick="randomPoolGradient()">🎲 随机色池渐变</button>
@@ -278,9 +278,9 @@
 
     <div class="panel-card">
       <div class="toolbar-inline">
-        <input type="color" id="gradStop1" class="picker-btn" oninput="onGradControlChange()">
-        <input type="color" id="gradStop2" class="picker-btn" oninput="onGradControlChange()">
-        <input type="color" id="gradStop3" class="picker-btn" oninput="onGradControlChange()">
+        <input type="color" id="gradStop1" class="picker-btn" title="左键调色 · 右键复制色号" oninput="onGradControlChange()" oncontextmenu="event.preventDefault();copyHex(this.value.toUpperCase())">
+        <input type="color" id="gradStop2" class="picker-btn" title="左键调色 · 右键复制色号" oninput="onGradControlChange()" oncontextmenu="event.preventDefault();copyHex(this.value.toUpperCase())">
+        <input type="color" id="gradStop3" class="picker-btn" title="左键调色 · 右键复制色号" oninput="onGradControlChange()" oncontextmenu="event.preventDefault();copyHex(this.value.toUpperCase())">
         <select id="gradType" class="ctrl-select" onchange="onGradControlChange()">
           <option value="linear">线性渐变 (linear)</option>
           <option value="radial">径向渐变 (radial)</option>
@@ -308,7 +308,7 @@
     <div class="section-head">
       <div>
         <h2>⚙️ UI 主题工坊</h2>
-        <p>以任意色池锚点色自动推导 Light / Dark 完整语义 Token（含 OKLCH 与 WCAG 按钮对比度校验），直接复制 <code>globals.css</code> 接入项目。</p>
+        <p>以任意色池锚点色自动推导 Light / Dark 完整语义 Token（含 OKLCH 与 WCAG 按钮对比度校验），直接复制 <code>globals.css</code> 接入项目。<strong>左键点击各 Token 色块微调 · 右键复制色号</strong>。</p>
       </div>
       <button type="button" class="ctrl-btn primary" onclick="copyForgeCSS()">📋 复制 globals.css</button>
     </div>

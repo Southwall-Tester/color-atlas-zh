@@ -374,6 +374,8 @@ function makeContinuousColor(rgb) {
     hsl: rgbToHsl(r, g, b),
     lab: rgbToLab(r, g, b),
     name: near.hex === hx ? near.name : `≈ ${near.name}`,
+    snapId: near.hex === hx ? null : near.id,
+    snapHex: near.hex === hx ? null : near.hex,
     pool_name: '自由全色域'
   };
 }
@@ -778,7 +780,7 @@ function renderGenerator() {
         <input type="color" value="${c.hex.toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editPalSlot(${idx}, this.value)">
       </label>
       <div class="pal-meta">
-        <div class="pal-name">${escHtml(c.name)}</div>
+        <div class="pal-name">${escHtml(c.name)}${c.snapHex ? ` <button class="act-btn" style="padding:1px 6px;font-size:0.7rem;" onclick="snapPalSlot(${idx})" title="吸附到最相近标准色 ${c.snapHex}">吸附</button>` : ''}</div>
         <div class="pal-hex">${c.hex} · <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span></div>
         <div class="pal-actions">
           <button class="act-btn ${locked?'faved':''}" onclick="togglePalLock(${idx})">${locked?'🔒 已锁定':'🔓 锁定'}</button>
@@ -829,15 +831,29 @@ function togglePalLock(idx) {
   palLocks[idx] = !palLocks[idx];
   renderGenerator();
 }
+function snapPalSlot(idx) {
+  const cur = activePalette[idx];
+  if (!cur || !cur.snapId) return;
+  const exact = COLOR_BY_ID.get(cur.snapId);
+  if (!exact) return;
+  activePalette[idx] = exact;
+  if (idx === 1) { palAnchor = exact; forgeAnchorHex = exact.hex; }
+  gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
+  cmfItems = [];
+  renderGenerator();
+  showToast(`已吸附到「${exact.name}」(${exact.hex})`);
+}
+
 function editPalSlot(idx, hexVal) {
   const hx = hexVal.toUpperCase();
   const rgb = hexToRgb(hx);
   const near = findNearestInPool(rgb, COLOR_INDEX, new Set());
-  activePalette[idx] = { ...near, hex: hx, rgb, hsl: rgbToHsl(...rgb), lab: rgbToLab(...rgb), name: near.hex === hx ? near.name : `微调 · ${near.name}` };
+  activePalette[idx] = { ...near, hex: hx, rgb, hsl: rgbToHsl(...rgb), lab: rgbToLab(...rgb), name: near.hex === hx ? near.name : `≈ ${near.name}`, snapId: near.hex === hx ? null : near.id, snapHex: near.hex === hx ? null : near.hex };
   if (idx === 1) { palAnchor = activePalette[1]; forgeAnchorHex = hx; }
   gradColors = [activePalette[1].hex, activePalette[2].hex, activePalette[3].hex];
   cmfItems = [];
-  renderGenerator();
+  if (activeTab === 'lab') renderStyleLab();
+  else renderGenerator();
 }
 
 function rerollSingleSlot(idx) {
@@ -915,8 +931,8 @@ function renderStyleLab() {
   const priInk = bestInk(primary);
   const accInk = bestInk(accent);
 
-  document.getElementById('labPaletteChips').innerHTML = p.map(c =>
-    `<span class="dom-chip" onclick="copyHex('${c.hex}')"><span class="dom-dot" style="background:${c.hex}"></span>${escHtml(c.name)} ${c.hex}</span>`
+  document.getElementById('labPaletteChips').innerHTML = p.map((c, idx) =>
+    `<label class="dom-chip" style="position:relative;" title="左键微调此色 · 右键复制 ${c.hex}" oncontextmenu="event.preventDefault();copyHex('${c.hex}')"><span class="dom-dot" style="background:${c.hex}"></span>${escHtml(c.name)} ${c.hex}<input type="color" value="${c.hex.toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editPalSlot(${idx}, this.value)"></label>`
   ).join('');
 
   // 1. Web Landing Page
@@ -1489,9 +1505,20 @@ function buildThemeTokens(hex) {
   return { light, dark };
 }
 
-function renderForgeBox(title, t) {
+function renderForgeBox(modeKey, title, t) {
   const ratio = contrastRatio(t.primary, t.primaryFg);
   const b = wcagBadge(ratio);
+  const tokDefs = [
+    ['background', '背景'], ['foreground', '正文'], ['card', '卡片'], ['primary', '主色'],
+    ['primaryFg', '按钮字'], ['secondary', '次级'], ['mutedFg', '弱文字'], ['border', '边框']
+  ];
+  const tokHtml = tokDefs.map(([k, lbl]) => `
+    <label class="forge-tok-chip" style="color:${t.foreground};background:${t.card};" title="左键微调 --${k} · 右键复制 ${t[k]}" oncontextmenu="event.preventDefault();copyHex('${t[k]}')">
+      <span class="forge-tok-dot" style="background:${t[k]}"></span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${lbl} ${t[k]}</span>
+      <input type="color" value="${t[k].toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editForgeToken('${modeKey}','${k}',this.value)">
+    </label>`).join('');
+
   return `<div class="forge-preview" style="background:${t.background};color:${t.foreground};border-color:${t.border};">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
       <strong style="font-size:0.9rem;">${title}</strong>
@@ -1507,7 +1534,22 @@ function renderForgeBox(title, t) {
       </div>
       <div style="padding:8px 10px;border-radius:8px;border:1px solid ${t.border};background:${t.background};color:${t.mutedFg};font-size:0.78rem;">输入框占位样式预览 · border ${t.border}</div>
     </div>
+    <div class="forge-tokens-row">${tokHtml}</div>
   </div>`;
+}
+
+function editForgeToken(modeKey, tokKey, hexVal) {
+  const base = customForgeTokens || buildThemeTokens(forgeAnchorHex);
+  customForgeTokens = { light: { ...base.light }, dark: { ...base.dark } };
+  customForgeTokens[modeKey][tokKey] = hexVal.toUpperCase();
+  renderThemeForge();
+}
+
+function snapForgeAnchor(hex) {
+  customForgeTokens = null;
+  forgeAnchorHex = hex.toUpperCase();
+  renderThemeForge();
+  showToast(`已吸附锚点色至 ${forgeAnchorHex}`);
 }
 
 let customForgeTokens = null;
@@ -1515,16 +1557,19 @@ let customForgeTokens = null;
 function renderThemeForge() {
   document.getElementById('forgePicker').value = forgeAnchorHex.toLowerCase();
   const nearest = findNearestInPool(hexToRgb(forgeAnchorHex), COLOR_INDEX, new Set());
-  document.getElementById('forgeAnchorLabel').textContent = customForgeTokens
-    ? `AI 微调主题（基于锚点 ${forgeAnchorHex} · ${nearest.name}）`
-    : `锚点色 ${forgeAnchorHex}（最接近：${nearest.name} · ${nearest.pool_name}）`;
+  const snapBtn = nearest.hex !== forgeAnchorHex
+    ? ` <button type="button" class="act-btn" onclick="snapForgeAnchor('${nearest.hex}')" title="点击吸附到 ${nearest.name} (${nearest.hex})">吸附到「${escHtml(nearest.name)}」</button>`
+    : '';
+  document.getElementById('forgeAnchorLabel').innerHTML = customForgeTokens
+    ? `AI/手动微调主题（基于锚点 ${forgeAnchorHex} · ${escHtml(nearest.name)}）${snapBtn}`
+    : `锚点色 ${forgeAnchorHex}（最接近：${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）${snapBtn}`;
   const resetBtn = document.getElementById('forgeResetBtn');
   if (resetBtn) resetBtn.style.display = customForgeTokens ? 'inline-block' : 'none';
 
   const { light, dark } = customForgeTokens || buildThemeTokens(forgeAnchorHex);
   document.getElementById('forgeGrid').innerHTML =
-    renderForgeBox('☀️ Light 浅色主题', light) +
-    renderForgeBox('🌙 Dark 深色主题', dark);
+    renderForgeBox('light', '☀️ Light 浅色主题', light) +
+    renderForgeBox('dark', '🌙 Dark 深色主题', dark);
 
   const ok = hex => rgbToOklch(...hexToRgb(hex));
   const css = `:root {
@@ -1945,9 +1990,12 @@ function renderTerminal() {
   document.getElementById('termVariant').value = termVariant;
   document.getElementById('termFormat').value = termFormat;
   const nearest = findNearestInPool(hexToRgb(termAnchorHex), COLOR_INDEX, new Set());
-  document.getElementById('termLabel').textContent = customTermTheme
-    ? `AI 微调终端主题（基于 ${termAnchorHex} · ${nearest.name}）`
-    : `锚点色 ${termAnchorHex}（≈ ${nearest.name} · ${nearest.pool_name}）`;
+  const termSnapBtn = nearest.hex !== termAnchorHex
+    ? ` <button type="button" class="act-btn" onclick="customTermTheme=null;termAnchorHex='${nearest.hex}';renderTerminal();showToast('已吸附至「${escHtml(nearest.name)}」')">吸附到「${escHtml(nearest.name)}」</button>`
+    : '';
+  document.getElementById('termLabel').innerHTML = customTermTheme
+    ? `AI/手动微调终端主题（基于 ${termAnchorHex} · ${escHtml(nearest.name)}）${termSnapBtn}`
+    : `锚点色 ${termAnchorHex}（≈ ${escHtml(nearest.name)} · ${escHtml(nearest.pool_name)}）${termSnapBtn}`;
   const rBtn = document.getElementById('termResetBtn');
   if (rBtn) rBtn.style.display = customTermTheme ? 'inline-block' : 'none';
 
