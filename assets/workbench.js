@@ -587,7 +587,7 @@ function renderRowsSlice() {
           </td>
           <td style="font-weight:600;">${escHtml(c.name)}</td>
           <td style="color:var(--subtext);font-size:0.81rem;">${escHtml(c.alt)}</td>
-          <td style="font-size:0.83rem;">${escHtml(c.desc)}</td>
+          <td style="font-size:0.83rem;">${escHtml(c.poem || c.desc)}</td>
           <td class="col-actions">
             <button class="act-btn" onclick="sendColorTo('${c.id}','generator')" title="以此色生成5色配色">配色</button>
             <button class="act-btn" onclick="sendColorTo('${c.id}','lab')" title="放进网页/PPT/海报试色">试色</button>
@@ -615,7 +615,7 @@ function renderRowsSlice() {
               <span class="pool-badge pool-${c.pool}">${escHtml(c.pool_name)}</span>
             </div>
             <div class="color-card-alt">${escHtml(c.alt || c.sub)}</div>
-            <div class="color-card-desc">${escHtml(c.desc)}</div>
+            <div class="color-card-desc">${escHtml(c.poem || c.desc)}</div>
             <div class="color-card-actions" onclick="event.stopPropagation()">
               <button class="act-btn" onclick="sendColorTo('${c.id}','generator')">🧩 配色</button>
               <button class="act-btn" onclick="sendColorTo('${c.id}','lab')">🖼️ 试色</button>
@@ -1190,12 +1190,6 @@ function renderColorCardCanvas(c) {
     ctx.textAlign = 'right';
     ctx.fillText(citeText.slice(0, 38), W - pad, y + 6);
     ctx.textAlign = 'left';
-    y += 42;
-  }
-  if (c.poem && c.desc && c.desc !== c.poem) {
-    ctx.fillStyle = '#9CA3AF';
-    ctx.font = '400 22px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillText(c.desc.slice(0, 44), pad, y + 4);
   }
 
   // Divider
