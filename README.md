@@ -27,10 +27,10 @@
 
 ---
 
-## 全站 AI 能力（不止起名）
+## 全站 AI 能力
 
-接入任意 OpenAI 兼容 API（或通过本机增强服务接入 Codex / Claude CLI）后，可在以下场景使用 AI：
-- **六大工坊对话微调**：在配色生成、场景试色、CMF 设计、渐变工坊、UI 主题、终端配色中直接用自然语言反馈（如「好雾蒙蒙的」「背景压成中性炭灰」），系统会自动附带色彩学体检诊断与 3 轮对话记忆进行定向修正，并校验 WCAG 可读性。
+接入任意 API（或通过本机增强服务接入 Codex / Claude CLI）后，可在以下场景使用 AI：
+- **六大工坊对话微调**：在配色生成、场景试色、CMF 设计、渐变工坊、UI 主题、终端配色中直接用自然语言反馈（如「减少雾蒙蒙的感觉」「背景压成中性炭灰」），系统会自动附带色彩学体检诊断与 3 轮对话记忆进行定向修正，并校验 WCAG 可读性。
 - **意境搜色**：输入画面、情绪或电影风格描述，跨 13 大色池检索匹配色。
 - **颜色起名**：结合同色域真实范例，为任意 HEX 生成风格统一的中文简名与诗意长名。
 
@@ -40,7 +40,7 @@
 
 ### 让 AI Agent 帮你一键部署与配置
 
-如果你在用 **DSH（DeepSeek Harness）/ WorkBuddy / Trae / 通义灵码 / Claude Code / Codex / Antigravity / Cursor** 等具备本地终端或文件操作能力的 AI Agent，直接把下面这段提示词复制发给它即可，不用自己敲命令：
+如果你在用 **DSH（DeepSeek Harness）/ WorkBuddy / Trae / 通义灵码 / Claude Code / Codex / Antigravity / Cursor** 等具备本地终端或文件操作能力的 AI Agent，直接把下面这段提示词复制发给它即可：
 
 ```text
 请帮我在本地部署并启动 Color Atlas ZH：https://github.com/Southwall-Tester/color-atlas-zh
