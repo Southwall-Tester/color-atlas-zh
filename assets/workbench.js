@@ -2592,7 +2592,7 @@ async function detectLocalServer() {
     if (data && data.ok) {
       localApiReady = true;
       const badge = document.getElementById('localBadge');
-      if (badge) { badge.style.display = 'inline-block'; badge.textContent = `⚡ 本机增强 (${data.engine})`; }
+      if (badge) { badge.style.display = 'inline-block'; badge.textContent = '⚡ 本机增强'; badge.title = `当前本机后端：${data.engine}`; }
       document.querySelectorAll('.local-only').forEach(el => { el.style.display = 'inline-flex'; });
       syncAiButtonState();
     }

@@ -4,18 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Color Atlas ZH · 13 大色池中文色彩工作台</title>
-<link rel="stylesheet" href="assets/workbench.css?v=20261210f">
+<link rel="stylesheet" href="assets/workbench.css?v=20261210g">
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#" onclick="switchTab('atlas');return false;">
-      <span class="brand-dot"></span>
-      <span>
+    <div class="topbar-row1">
+      <a class="brand" href="#" onclick="switchTab('atlas');return false;">
+        <span class="brand-dot"></span>
         <span class="brand-title">Color Atlas ZH</span>
         <span class="brand-sub">13 大色池 · 2,158 色 · 找色 / 配色 / 试色 / 交付</span>
-      </span>
-    </a>
+      </a>
+      <div class="topbar-links">
+        <button type="button" id="aiSettingsBtn" class="topbar-link" style="cursor:pointer;font-weight:600;" onclick="openAiSettings()">🤖 AI 设置</button>
+        <span id="localBadge" class="topbar-link" style="display:none;background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600;">⚡ 本机增强</span>
+        <a class="topbar-link" href="https://github.com/Southwall-Tester/color-atlas-zh" target="_blank">GitHub</a>
+      </div>
+    </div>
 
     <nav class="nav-tabs" aria-label="工作台导航">
       <button type="button" class="nav-tab active" data-tab="atlas" onclick="switchTab('atlas')">🎨 色卡图鉴</button>
@@ -29,12 +34,6 @@
       <button type="button" class="nav-tab" data-tab="terminal" onclick="switchTab('terminal')">💻 终端配色</button>
       <button type="button" class="nav-tab" data-tab="favorites" onclick="switchTab('favorites')">⭐ 收藏夹 <span class="nav-badge" id="favBadge">0</span></button>
     </nav>
-
-    <div class="topbar-links">
-      <button type="button" id="aiSettingsBtn" class="topbar-link" style="cursor:pointer;font-weight:600;" onclick="openAiSettings()">🤖 AI 设置</button>
-      <span id="localBadge" class="topbar-link" style="display:none;background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600;">⚡ 本机增强</span>
-      <a class="topbar-link" href="https://github.com/Southwall-Tester/color-atlas-zh" target="_blank">GitHub</a>
-    </div>
   </div>
 </header>
 
@@ -507,7 +506,7 @@
 </div>
 
 <div id="toast"></div>
-<script src="assets/atlas-data.js?v=20261210f"></script>
-<script src="assets/workbench.js?v=20261210f"></script>
+<script src="assets/atlas-data.js?v=20261210g"></script>
+<script src="assets/workbench.js?v=20261210g"></script>
 </body>
 </html>
