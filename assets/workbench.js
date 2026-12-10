@@ -1138,17 +1138,9 @@ function renderColorCardCanvas(c) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // 1. Full-bleed upper color field (classic museum / Pantone postcard proportion)
+  // 1. Full-bleed upper color field (100% pure exact HEX, zero tint overlay)
   const swH = 850;
   ctx.fillStyle = c.hex;
-  ctx.fillRect(0, 0, W, swH);
-
-  // Subtle top vignette sheen for tactile print depth
-  const grad = ctx.createLinearGradient(0, 0, 0, swH);
-  grad.addColorStop(0, 'rgba(255,255,255,0.06)');
-  grad.addColorStop(0.7, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.05)');
-  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, swH);
 
   const pad = 68;
