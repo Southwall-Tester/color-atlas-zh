@@ -1867,9 +1867,18 @@ function renderTerminal() {
   if (rBtn) rBtn.style.display = customTermTheme ? 'inline-block' : 'none';
 
   const t = customTermTheme || buildTerminalTheme(termAnchorHex, termVariant);
-  document.getElementById('ansiGrid').innerHTML = t.ansi.map((hex, i) =>
-    `<div class="ansi-chip" style="background:${hex};color:${bestInk(hex)}" onclick="copyHex('${hex}')" title="ANSI ${i}: ${hex}">C${i}<br>${hex}</div>`
+  const coreChips = [
+    { key: 'bg', label: 'BG 背景', hex: t.bg },
+    { key: 'fg', label: 'FG 正文', hex: t.fg },
+    { key: 'cursor', label: 'Cursor', hex: t.cursor }
+  ];
+  const coreHtml = coreChips.map(ch =>
+    `<label class="ansi-chip" style="background:${ch.hex};color:${bestInk(ch.hex)};position:relative;display:block;font-weight:700;" title="点击微调 ${ch.label}（右键复制）" oncontextmenu="event.preventDefault();copyHex('${ch.hex}')">${ch.label}<br>${ch.hex}<input type="color" value="${ch.hex.toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editTermSlot('${ch.key}', this.value)"></label>`
   ).join('');
+  const ansiHtml = t.ansi.map((hex, i) =>
+    `<label class="ansi-chip" style="background:${hex};color:${bestInk(hex)};position:relative;display:block;" title="点击微调 ANSI C${i}（右键复制）" oncontextmenu="event.preventDefault();copyHex('${hex}')">C${i}<br>${hex}<input type="color" value="${hex.toLowerCase()}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" oninput="editTermSlot(${i}, this.value)"></label>`
+  ).join('');
+  document.getElementById('ansiGrid').innerHTML = coreHtml + ansiHtml;
 
   document.getElementById('termPreview').innerHTML = `
     <div class="term-titlebar" style="background:${t.ansi[0]};color:${t.fg};">
@@ -1886,6 +1895,16 @@ function renderTerminal() {
 
   document.getElementById('termCode').textContent = serializeTerminalConfig(nearest.name, t, termFormat);
 }
+function editTermSlot(slot, hexVal) {
+  const base = customTermTheme || buildTerminalTheme(termAnchorHex, termVariant);
+  const next = { bg: base.bg, fg: base.fg, cursor: base.cursor, ansi: base.ansi.slice() };
+  const hx = hexVal.toUpperCase();
+  if (slot === 'bg' || slot === 'fg' || slot === 'cursor') next[slot] = hx;
+  else next.ansi[Number(slot)] = hx;
+  customTermTheme = next;
+  renderTerminal();
+}
+
 function onTermControlChange() {
   customTermTheme = null;
   termAnchorHex = document.getElementById('termPicker').value.toUpperCase();
