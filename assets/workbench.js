@@ -641,8 +641,10 @@ function sendTargetToNaming() {
 }
 
 function shortQuote(c) {
+  if (c.pool === 'pantone_coy' && c.desc) return c.desc;
   const txt = c.poem || c.desc || '';
-  return txt.split('——')[0].trim();
+  const idx = txt.lastIndexOf('——');
+  return (idx > 0 ? txt.slice(0, idx) : txt).trim();
 }
 
 function renderRowsSlice() {
