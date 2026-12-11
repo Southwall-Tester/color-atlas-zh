@@ -2342,7 +2342,7 @@ function avgPaletteDeltaE(oldCols, newCols) {
 
 const AI_CFG_KEY = 'color_atlas_zh_ai_cfg_v1';
 const AI_PRESETS = {
-  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-flash' },
   siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
   dashscope: { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
   openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
@@ -2358,7 +2358,7 @@ let aiCfg = loadAiCfg();
 function syncAiButtonState() {
   const btn = document.getElementById('aiSettingsBtn');
   if (!btn) return;
-  const ready = Boolean((aiCfg.baseUrl && aiCfg.model) || localApiReady);
+  const ready = Boolean((aiCfg.baseUrl && aiCfg.model) || localLlmReady);
   btn.textContent = ready ? '🤖 AI 已就绪' : '🤖 AI 设置';
   btn.style.borderColor = ready ? '#93c5fd' : '';
   btn.style.color = ready ? '#1d4ed8' : '';
@@ -2425,8 +2425,8 @@ async function callAiJson(systemPrompt, userPrompt) {
     if (!m) throw new Error('模型未返回有效 JSON');
     return JSON.parse(m[0]);
   }
-  // 2. Fallback to local_server.py /api/ai-refine
-  if (localApiReady) {
+  // 2. Fallback to local_server.py /api/ai-refine (only when local LLM engine is configured)
+  if (localLlmReady) {
     const res = await fetch('/api/ai-refine', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2586,6 +2586,7 @@ async function runAiRefine(target) {
 
 // ======================== Optional Local Server Enhancements ========================
 let localApiReady = false;
+let localLlmReady = false;
 async function detectLocalServer() {
   if (typeof location === 'undefined') return;
   if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
@@ -2595,6 +2596,7 @@ async function detectLocalServer() {
     const data = await res.json();
     if (data && data.ok) {
       localApiReady = true;
+      localLlmReady = Boolean(data.engine && data.engine !== 'offline');
       const badge = document.getElementById('localBadge');
       if (badge) { badge.style.display = 'inline-block'; badge.textContent = '⚡ 本机增强'; badge.title = `当前本机后端：${data.engine}`; }
       document.querySelectorAll('.local-only').forEach(el => { el.style.display = 'inline-flex'; });

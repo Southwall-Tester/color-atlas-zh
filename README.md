@@ -5,8 +5,8 @@
 收录 **13 大色池 · 2,158 种标准色**（另含 315 条独立起名参考词库），覆盖 **查色比色 → 配色生成 → 场景试色 → 颜色起名 → CMF 提案 → 前端 / 终端交付** 完整流程。
 
 支持两种使用方式：
-- **纯静态模式**（在线直达或双击本地 `index.html`）：零后端运行全部 10 个模块；在页面右上角「AI 设置」填入自有 API Key（支持 DeepSeek / SiliconFlow / 通义千问 / OpenAI / Ollama）即可启用全站 AI 能力。
-- **本机增强模式**（`python scripts/local_server.py`，零第三方依赖）：提供本地后端代理、本机 Codex / Claude CLI 接入，以及 `.ase` / `.aco` / Figma Tokens / 批量色卡 ZIP 导出。
+- **纯静态模式**（在线直达或双击本地 `index.html`）：零后端运行全部 10 个模块；在页面右上角「AI 设置」选好服务商预设（自动带入接口地址与模型名，支持 DeepSeek / SiliconFlow / 通义千问 / OpenAI / Ollama）并填入自有 API Key 即可启用全站 AI 能力。
+- **本机增强模式**（`python scripts/local_server.py`，服务本身零第三方依赖）：提供本地后端代理、本机 Codex / Claude CLI 接入，以及 `.ase` / `.aco` / Figma Tokens / 批量色卡 ZIP 导出（仅批量 PNG 色卡 ZIP 需额外安装 `pillow`）。
 
 ---
 
@@ -104,7 +104,7 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 | 色池 | 英文名 | 分类 | 收录数 | 简介 |
 | --- | --- | --- | ---: | --- |
 | **中国传统色** | `Chinese Traditional` | 东方传统色 | **742** | 源自 world-traditional-colors 的 742 种中国传统色，含拼音、色系、冷暖与 CMYK。 |
-| **故宫节气传统色** | `Palace 384 (24 Solar Terms)` | 东方传统色 | **384** | 源自《中国传统色：故宫里的色彩美学》（daodaolee/china-color），按 24 节气收录 384 色，每色皆附真实古诗词出处。 |
+| **故宫节气传统色** | `Palace 384 (24 Solar Terms)` | 东方传统色 | **384** | 源自《中国传统色：故宫里的色彩美学》（daodaolee/china-color），按 24 节气收录 384 色，每色皆附真实古籍诗词出处。 |
 | **芬理希梦 500 色** | `FELISSIMO 500` | 东方现代诗意色 | **500** | FELISSIMO 第4代 TOKYO SEEDS 500色铅笔完整中日英色卡与诗意长名。 |
 | **日本传统色** | `Nippon Colors` | 东方传统色 | **250** | 250 种日本经典和色，含汉字和名与罗马音。 |
 | **和田三造配色总鉴** | `Sanzo Wada` | 色彩学家与流派 | **159** | 日本色彩学家和田三造 1933 年《配色总鉴》159 种经典标准色。 |

@@ -12,7 +12,7 @@ window.ATLAS_POOLS=[
     "name": "故宫节气传统色",
     "en": "Palace 384 (24 Solar Terms)",
     "group": "东方传统色",
-    "desc": "源自《中国传统色：故宫里的色彩美学》（daodaolee/china-color），按 24 节气收录 384 色，每色皆附真实古诗词出处。",
+    "desc": "源自《中国传统色：故宫里的色彩美学》（daodaolee/china-color），按 24 节气收录 384 色，每色皆附真实古籍诗词出处。",
     "count": 384
   },
   {
