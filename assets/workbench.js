@@ -2598,7 +2598,11 @@ async function detectLocalServer() {
     const data = await res.json();
     if (data && data.ok) {
       localApiReady = true;
-      localLlmReady = Boolean(data.engine && data.engine !== 'offline');
+      localLlmReady = Boolean(
+        typeof data.llm_ready === 'boolean'
+          ? data.llm_ready
+          : (data.engine && !String(data.engine).startsWith('offline'))
+      );
       const badge = document.getElementById('localBadge');
       if (badge) { badge.style.display = 'inline-block'; badge.textContent = '⚡ 本机增强'; badge.title = `当前本机后端：${data.engine}`; }
       document.querySelectorAll('.local-only').forEach(el => { el.style.display = 'inline-flex'; });

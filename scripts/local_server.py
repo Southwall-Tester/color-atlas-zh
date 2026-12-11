@@ -279,7 +279,12 @@ class AtlasHandler(http.server.SimpleHTTPRequestHandler):
                 else ("openai-api" if os.environ.get("OPENAI_API_KEY")
                       else (f"cli:{LLM_CLI}" if LLM_CLI else "offline-semantic"))
             )
-            self._send_json({"ok": True, "engine": llm_name, "colors": len(ALL_COLORS)})
+            self._send_json({
+                "ok": True,
+                "engine": llm_name,
+                "llm_ready": llm_name != "offline-semantic",
+                "colors": len(ALL_COLORS),
+            })
             return
         super().do_GET()
 
