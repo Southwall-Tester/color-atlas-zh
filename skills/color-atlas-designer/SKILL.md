@@ -1,6 +1,6 @@
 ---
 name: color-atlas-designer
-description: Use the 13-pool Color Atlas ZH dataset (2,158 named colors across Chinese Traditional, Palace 384 Solar Terms, FELISSIMO 500, Nippon, Sanzo Wada, Dunhuang, Morandi, Macaron, Dopamine, Maillard, Cyberpunk, Color Theorists, Pantone) plus the 315-entry naming reference bank to look up exact colors, build WCAG-compliant 5-color palettes, design CMF boards, and export Light/Dark UI or terminal themes.
+description: Use the 13-pool Color Atlas ZH dataset (2,159 named colors across Chinese Traditional, Palace 384 Solar Terms, FELISSIMO 500, Nippon, Sanzo Wada, Dunhuang, Morandi, Macaron, Dopamine, Maillard, Cyberpunk, Color Theorists, Pantone) plus the 315-entry naming reference bank to look up exact colors, build WCAG-compliant 5-color palettes, design CMF boards, and export Light/Dark UI or terminal themes.
 ---
 
 # Color Atlas ZH Designer Skill
@@ -13,7 +13,7 @@ When the user asks for color lookup, palette design, East Asian traditional colo
 # List all 13 color pools
 python scripts/color_cli.py --pools
 
-# Match any HEX or RGB across all 2,158 colors via CIEDE2000
+# Match any HEX or RGB across all 2,159 colors via CIEDE2000
 python scripts/color_cli.py "#4E8B73" -n 8
 
 # Match within a single pool (chinese, palace_384, felissimo, nippon, sanzo_wada, dunhuang, morandi, macaron, dopamine, maillard, cyberpunk, theorists, pantone_coy)

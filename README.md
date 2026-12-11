@@ -2,37 +2,11 @@
 
 > **在线工作台**：https://southwall-tester.github.io/color-atlas-zh/
 
-收录 **13 大色池 · 2,158 种标准色**（另含 315 条独立起名参考词库），覆盖 **查色比色 → 配色生成 → 场景试色 → 颜色起名 → CMF 提案 → 前端 / 终端交付** 完整流程。
+收录 **13 大色池 · 2,159 种标准色**（另含 315 条独立起名参考词库），覆盖 **查色比色 → 配色生成 → 场景试色 → 颜色起名 → CMF 提案 → 前端 / 终端交付** 完整流程。
 
 支持两种使用方式：
 - **纯静态模式**（在线直达或双击本地 `index.html`）：零后端运行全部 10 个模块；在页面右上角「AI 设置」选好服务商预设（自动带入接口地址与模型名，支持 DeepSeek / SiliconFlow / 通义千问 / OpenAI / Ollama）并填入自有 API Key 即可启用全站 AI 能力。
 - **本机增强模式**（`python scripts/local_server.py`，服务本身零第三方依赖）：提供本地后端代理、本机 Codex / Claude CLI 接入，以及 `.ase` / `.aco` / Figma Tokens / 批量色卡 ZIP 导出（仅批量 PNG 色卡 ZIP 需额外安装 `pillow`）。
-
----
-
-## 十大工作台模块（找色 · 配色 · 试色 · 交付）
-
-| 工作台模块 | 解决什么问题 | 核心能力 |
-| --- | --- | --- |
-| **🎨 色卡图鉴** | 跨文化找色、查色名、照片吸色 | 13 大色池切换、画廊/表格双视图、CIEDE2000 跨库相似度排序、本地照片取色（支持 `Ctrl+V` 截图）、意境搜色、**1080×1440 高清色卡 PNG 预览与导出** |
-| **🎴 配色灵感** | 浏览每日灵感与批量色板 | 展示每日推荐色，并按所选色池与色彩关系批量生成灵感色板；点击可试色、收藏或导出 PNG |
-| **🧩 配色生成** | 有主色但不知道怎么配辅色与点缀色 | 5 色方案（浅底 / 主色 / 辅色 / 点缀 / 深字），7 种色彩学算法，支持多选色池或**自由全色域**、单色锁定与微调、`Space` 换组、**AI 对话微调**、导出 PNG / CSS / JSON / `.ase` / `.aco` / Figma |
-| **🖼️ 场景试色** | 验证色板放到真实界面里的效果 | 实时预览**网页落地页、PPT 演示片、封面海报**，支持单色微调、浅/白/深底色切换、**AI 对话微调**，内置 **WCAG 2.1（AA / AAA）对比度矩阵** |
-| **✍️ 颜色起名** | 给任意颜色起高水准中文色名 | 自动检索同色域芬理希梦 500 色范例辅助 AI 原创（支持芬理希梦 / 古典 / 极简 / 甜点 4 种风格），内置 315 条离线词库参考，一键生成高清色卡 PNG |
-| **🧵 CMF 设计** | 生成色彩·材质·工艺完整提案 | 室内空间 / 工业 3C / 包装文创 / 家居软装 4 大预设，内置 **14 种程序化纹理预览**（含玻璃 / 磨砂 / 长虹玻璃 / 大理石 / 皮革等），支持**AI 对话微调**、预览并导出 **1600×1920 CMF 提案板 PNG** 与 Markdown 规格表 |
-| **🌈 渐变工坊** | 快速调出渐变背景 | 3 色线性/径向渐变画布、角度滑块、8 组预设、**AI 对话微调**、一键复制 CSS |
-| **⚙️ UI 主题** | 把选好的颜色落地为前端语义主题 | 从锚点色推导 **Light / Dark 完整语义 Token**（含 OKLCH 与主按钮对比度校验），支持逐个 Token 微调、**AI 对话微调**，一键复制 `globals.css` |
-| **💻 终端配色** | 给工作终端换上东方/经典色系 | 生成 16 色 ANSI 终端主题（Dark / Light）并实时预览，支持逐色微调、**AI 对话微调**，一键导出 **Windows Terminal / Ghostty / Alacritty / kitty** 配置 |
-| **⭐ 收藏夹** | 留存常用单色与 5 色方案 | 浏览器 `localStorage` 本地持久化，无需登录，支持一键载入试色或导出 JSON |
-
----
-
-## 全站 AI 能力
-
-接入任意 API（或通过本机增强服务接入 Codex / Claude CLI）后，可在以下场景使用 AI：
-- **六大工坊对话微调**：在配色生成、场景试色、CMF 设计、渐变工坊、UI 主题、终端配色中直接用自然语言反馈（如「减少雾蒙蒙的感觉」「背景压成中性炭灰」），系统会自动附带色彩学体检诊断与 3 轮对话记忆进行定向修正，并校验 WCAG 可读性。
-- **意境搜色**：输入画面、情绪或电影风格描述，跨 13 大色池检索匹配色。
-- **颜色起名**：结合同色域真实范例，为任意 HEX 生成风格统一的中文简名与诗意长名。
 
 ---
 
@@ -81,7 +55,7 @@ python scripts/color_cli.py "月白"                # 按中文名 / 拼音 / �
 python scripts/color_cli.py --pool dunhuang       # 查看指定色池
 python scripts/color_cli.py --daily               # 查看今日一色
 
-# 批量导出色板与高清色卡包
+# 批量导出色板与高清色卡包（zip 导出需额外安装 pillow）
 python scripts/export_swatches.py --pool dunhuang --format ase -o dunhuang.ase
 python scripts/export_swatches.py --pool morandi --format aco -o morandi.aco
 python scripts/export_swatches.py --pool macaron --format figma -o macaron.tokens.json
@@ -93,13 +67,39 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 <details>
 <summary><b>作为 AI Agent Skill 使用</b></summary>
 
-仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接导入或复制到 DSH / WorkBuddy / Claude Code / Antigravity / Codex 等支持 Skill 的 Agent 中，让它离线调用全库 2,158 种标准色与 315 条起名参考词库。
+仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接导入或复制到 DSH / WorkBuddy / Claude Code / Antigravity / Codex 等支持 Skill 的 Agent 中，让它离线调用全库 2,159 种标准色与 315 条起名参考词库。
 
 </details>
 
 ---
 
-## 收录色池一览（共 2158 标准色）
+## 十大工作台模块（找色 · 配色 · 试色 · 交付）
+
+| 工作台模块 | 解决什么问题 | 核心能力 |
+| --- | --- | --- |
+| **🎨 色卡图鉴** | 跨文化找色、查色名、照片吸色 | 13 大色池切换、画廊/表格双视图、CIEDE2000 跨库相似度排序、本地照片取色（支持 `Ctrl+V` 截图）、意境搜色、**1080×1440 高清色卡 PNG 预览与导出** |
+| **🎴 配色灵感** | 浏览每日灵感与批量色板 | 展示每日推荐色，并按所选色池与色彩关系批量生成灵感色板；点击可试色、收藏或导出 PNG |
+| **🧩 配色生成** | 有主色但不知道怎么配辅色与点缀色 | 5 色方案（浅底 / 主色 / 辅色 / 点缀 / 深字），7 种色彩学算法，支持多选色池或**自由全色域**、单色锁定与微调、`Space` 换组、**AI 对话微调**、导出 PNG / CSS / JSON / `.ase` / `.aco` / Figma |
+| **🖼️ 场景试色** | 验证色板放到真实界面里的效果 | 实时预览**网页落地页、PPT 演示片、封面海报**，支持单色微调、浅/白/深底色切换、**AI 对话微调**，内置 **WCAG 2.1（AA / AAA）对比度矩阵** |
+| **✍️ 颜色起名** | 给任意颜色起高水准中文色名 | 自动检索同色域芬理希梦 500 色范例辅助 AI 原创（支持芬理希梦 / 古典 / 极简 / 甜点 4 种风格），内置 315 条离线词库参考，一键生成高清色卡 PNG |
+| **🧵 CMF 设计** | 生成色彩·材质·工艺完整提案 | 室内空间 / 工业 3C / 包装文创 / 家居软装 4 大预设，内置 **14 种程序化纹理预览**（含玻璃 / 磨砂 / 长虹玻璃 / 大理石 / 皮革等），支持**AI 对话微调**、预览并导出 **1600×1920 CMF 提案板 PNG** 与 Markdown 规格表 |
+| **🌈 渐变工坊** | 快速调出渐变背景 | 3 色线性/径向渐变画布、角度滑块、8 组预设、**AI 对话微调**、一键复制 CSS |
+| **⚙️ UI 主题** | 把选好的颜色落地为前端语义主题 | 从锚点色推导 **Light / Dark 完整语义 Token**（含 OKLCH 与主按钮对比度校验），支持逐个 Token 微调、**AI 对话微调**，一键复制 `globals.css` |
+| **💻 终端配色** | 给工作终端换上东方/经典色系 | 生成 16 色 ANSI 终端主题（Dark / Light）并实时预览，支持逐色微调、**AI 对话微调**，一键导出 **Windows Terminal / Ghostty / Alacritty / kitty** 配置 |
+| **⭐ 收藏夹** | 留存常用单色与 5 色方案 | 浏览器 `localStorage` 本地持久化，无需登录，支持一键载入试色或导出 JSON |
+
+---
+
+## 全站 AI 能力
+
+接入任意 API（或通过本机增强服务接入 Codex / Claude CLI）后，可在以下场景使用 AI：
+- **六大工坊对话微调**：在配色生成、场景试色、CMF 设计、渐变工坊、UI 主题、终端配色中直接用自然语言反馈（如「减少雾蒙蒙的感觉」「背景压成中性炭灰」），系统会自动附带色彩学体检诊断与 3 轮对话记忆进行定向修正，并校验 WCAG 可读性。
+- **意境搜色**：输入画面、情绪或电影风格描述，跨 13 大色池检索匹配色。
+- **颜色起名**：结合同色域真实范例，为任意 HEX 生成风格统一的中文简名与诗意长名。
+
+---
+
+## 收录色池一览（共 2,159 标准色）
 
 | 色池 | 英文名 | 分类 | 收录数 | 简介 |
 | --- | --- | --- | ---: | --- |
@@ -115,13 +115,13 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 | **赛博朋克色系** | `Cyberpunk Neon` | 流行风格 | **10** | 深邃午夜暗底与高饱和霓虹光管的极致反差，灵感来自科幻雨夜都市与电子合成波（Synthwave）。 |
 | **敦煌壁画色系** | `Dunhuang Fresco` | 东方美学 | **12** | 取自莫高窟壁画经典矿物颜料（青金石、石绿、朱砂、土红、泥金），历经千年氧化后的苍茫瑰丽之美。 |
 | **色彩学家经典系** | `Color Theorists` | 色彩学家与流派 | **25** | 汇聚歌德《色彩论》、约翰内斯·伊顿十二色相环、包豪斯/蒙德里安风格派与孟塞尔色彩体系的代表色。 |
-| **潘通年度代表色** | `Pantone Color of the Year` | 现代权威色标 | **16** | 精选 Pantone 色彩研究所 2012–2025 历年年度代表色，记录当代视觉文化与设计风潮。 |
+| **潘通年度代表色** | `Pantone Color of the Year` | 现代权威色标 | **17** | 精选 Pantone 色彩研究所 2012–2026 历年年度代表色，记录当代视觉文化与设计风潮。 |
 
 ---
 
 ## 结构化数据文件（`data/`）
 
-- [`data/all_colors.json`](data/all_colors.json)：全部 2,158 种标准色统一结构 JSON
+- [`data/all_colors.json`](data/all_colors.json)：全部 2,159 种标准色统一结构 JSON
 - [`data/pools.json`](data/pools.json)：13 大色池元信息
 - [`data/inspiration_bank.json`](data/inspiration_bank.json)：315 条独立起名参考词库（仅用于「颜色起名」模块，不混入图鉴标准色池）
 
@@ -130,7 +130,7 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 ## 数据来源与致谢
 
 - **中国传统色（742 色）**：源自 [nevertoday/world-traditional-colors](https://github.com/nevertoday/world-traditional-colors)（GPL-3.0）
-- **故宫节气传统色（384 色，附真实古诗词出处）**：源自 [daodaolee/china-color](https://github.com/daodaolee/china-color)
+- **故宫节气传统色（384 色，附真实古籍诗词出处）**：源自 [daodaolee/china-color](https://github.com/daodaolee/china-color)
 - **芬理希梦 500 色（第4代 TOKYO SEEDS）**：源自 [Southwall-Tester/felissimo-500-colors-v4-zh](https://github.com/Southwall-Tester/felissimo-500-colors-v4-zh)
 - **日本传统色 / 和色（250 色）**：源自 [xiaohk/nippon-colors](https://github.com/xiaohk/nippon-colors)
 - **和田三造《配色总鉴》（159 色）**：源自 [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations)（MIT）

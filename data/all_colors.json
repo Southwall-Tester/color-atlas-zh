@@ -39025,6 +39025,24 @@
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
+    "sub": "2026",
+    "name": "云舞白 (2026)",
+    "alt": "Cloud Dancer 11-4201",
+    "desc": "轻盈克制的暖调云雾白，象征留白与澄澈",
+    "hex": "#F0EEE9",
+    "rgb": [
+      240,
+      238,
+      233
+    ],
+    "note": ""
+  },
+  {
+    "id": "pantone_coy-02",
+    "code": "02",
+    "pool": "pantone_coy",
+    "pool_name": "潘通年度代表色",
+    "group": "现代权威色标",
     "sub": "2025",
     "name": "摩卡慕斯 (2025)",
     "alt": "Mocha Mousse 17-1230",
@@ -39038,8 +39056,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-02",
-    "code": "02",
+    "id": "pantone_coy-03",
+    "code": "03",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39056,8 +39074,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-03",
-    "code": "03",
+    "id": "pantone_coy-04",
+    "code": "04",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39074,8 +39092,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-04",
-    "code": "04",
+    "id": "pantone_coy-05",
+    "code": "05",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39092,8 +39110,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-05",
-    "code": "05",
+    "id": "pantone_coy-06",
+    "code": "06",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39110,8 +39128,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-06",
-    "code": "06",
+    "id": "pantone_coy-07",
+    "code": "07",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39128,8 +39146,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-07",
-    "code": "07",
+    "id": "pantone_coy-08",
+    "code": "08",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39146,8 +39164,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-08",
-    "code": "08",
+    "id": "pantone_coy-09",
+    "code": "09",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39164,8 +39182,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-09",
-    "code": "09",
+    "id": "pantone_coy-10",
+    "code": "10",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39182,8 +39200,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-10",
-    "code": "10",
+    "id": "pantone_coy-11",
+    "code": "11",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39200,8 +39218,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-11",
-    "code": "11",
+    "id": "pantone_coy-12",
+    "code": "12",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39218,8 +39236,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-12",
-    "code": "12",
+    "id": "pantone_coy-13",
+    "code": "13",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39236,8 +39254,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-13",
-    "code": "13",
+    "id": "pantone_coy-14",
+    "code": "14",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39254,8 +39272,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-14",
-    "code": "14",
+    "id": "pantone_coy-15",
+    "code": "15",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39272,8 +39290,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-15",
-    "code": "15",
+    "id": "pantone_coy-16",
+    "code": "16",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
@@ -39290,8 +39308,8 @@
     "note": ""
   },
   {
-    "id": "pantone_coy-16",
-    "code": "16",
+    "id": "pantone_coy-17",
+    "code": "17",
     "pool": "pantone_coy",
     "pool_name": "潘通年度代表色",
     "group": "现代权威色标",
