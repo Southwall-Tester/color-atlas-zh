@@ -2,7 +2,7 @@
 
 > **在线工作台**：https://southwall-tester.github.io/color-atlas-zh/
 
-收录 **13 大色池 · 2,159 种标准色**（另含 315 条独立起名参考词库），覆盖 **查色比色 → 配色生成 → 场景试色 → 颜色起名 → CMF 提案 → 前端 / 终端交付** 完整流程。
+收录 **13 大色池 · 2,172 种标准色**（另含 315 条独立起名参考词库），覆盖 **查色比色 → 配色生成 → 场景试色 → 颜色起名 → CMF 提案 → 前端 / 终端交付** 完整流程。
 
 支持两种使用方式：
 - **纯静态模式**（在线直达或双击本地 `index.html`）：零后端运行全部 10 个模块；在页面右上角「AI 设置」选好服务商预设（自动带入接口地址与模型名，支持 DeepSeek / SiliconFlow / 通义千问 / OpenAI / Ollama）并填入自有 API Key 即可启用全站 AI 能力。
@@ -67,7 +67,7 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 <details>
 <summary><b>作为 AI Agent Skill 使用</b></summary>
 
-仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接导入或复制到 DSH / WorkBuddy / Claude Code / Antigravity / Codex 等支持 Skill 的 Agent 中，让它离线调用全库 2,159 种标准色与 315 条起名参考词库。
+仓库内置 [`skills/color-atlas-designer/SKILL.md`](skills/color-atlas-designer/SKILL.md)，可直接导入或复制到 DSH / WorkBuddy / Claude Code / Antigravity / Codex 等支持 Skill 的 Agent 中，让它离线调用全库 2,172 种标准色与 315 条起名参考词库。
 
 </details>
 
@@ -99,7 +99,7 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 
 ---
 
-## 收录色池一览（共 2,159 标准色）
+## 收录色池一览（共 2,172 标准色）
 
 | 色池 | 英文名 | 分类 | 收录数 | 简介 |
 | --- | --- | --- | ---: | --- |
@@ -115,13 +115,13 @@ python scripts/export_swatches.py --pool dunhuang --format zip -o dunhuang_cards
 | **赛博朋克色系** | `Cyberpunk Neon` | 流行风格 | **10** | 深邃午夜暗底与高饱和霓虹光管的极致反差，灵感来自科幻雨夜都市与电子合成波（Synthwave）。 |
 | **敦煌壁画色系** | `Dunhuang Fresco` | 东方美学 | **12** | 取自莫高窟壁画经典矿物颜料（青金石、石绿、朱砂、土红、泥金），历经千年氧化后的苍茫瑰丽之美。 |
 | **色彩学家经典系** | `Color Theorists` | 色彩学家与流派 | **25** | 汇聚歌德《色彩论》、约翰内斯·伊顿十二色相环、包豪斯/蒙德里安风格派与孟塞尔色彩体系的代表色。 |
-| **潘通年度代表色** | `Pantone Color of the Year` | 现代权威色标 | **17** | 精选 Pantone 色彩研究所 2012–2026 历年年度代表色，记录当代视觉文化与设计风潮。 |
+| **潘通年度代表色** | `Pantone Color of the Year` | 现代权威色标 | **30** | 完整收录 Pantone 色彩研究所 2000–2027 全历年 30 款年度代表色，每色皆附官方年度宣言寄语。 |
 
 ---
 
 ## 结构化数据文件（`data/`）
 
-- [`data/all_colors.json`](data/all_colors.json)：全部 2,159 种标准色统一结构 JSON
+- [`data/all_colors.json`](data/all_colors.json)：全部 2,172 种标准色统一结构 JSON
 - [`data/pools.json`](data/pools.json)：13 大色池元信息
 - [`data/inspiration_bank.json`](data/inspiration_bank.json)：315 条独立起名参考词库（仅用于「颜色起名」模块，不混入图鉴标准色池）
 
